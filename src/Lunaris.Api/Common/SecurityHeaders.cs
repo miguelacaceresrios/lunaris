@@ -12,8 +12,12 @@ internal static class SecurityHeaders
                 headers.XFrameOptions = "DENY";
                 headers["Referrer-Policy"] = "no-referrer";
 
-                // JSON only: nothing here should ever be rendered as a page.
-                headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+                // API responses are JSON only and should never render as a page.
+                // (The dev-only API reference UI lives outside /api and needs its scripts.)
+                if (context.Request.Path.StartsWithSegments("/api"))
+                {
+                    headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+                }
                 return Task.CompletedTask;
             });
 

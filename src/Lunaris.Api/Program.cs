@@ -8,6 +8,7 @@ using Lunaris.Api.Features.Orders;
 using Lunaris.Infrastructure;
 using Lunaris.Infrastructure.Inventory;
 using Microsoft.AspNetCore.ResponseCompression;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,7 +27,7 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ExceptionHandler>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecurityTransformer>());
 
 builder.Services.AddResponseCompression(o =>
 {
@@ -62,6 +63,7 @@ app.UseRateLimiter();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference(o => o.WithTitle("Lunaris API"));
 }
 
 var api = app.MapGroup("/api");
