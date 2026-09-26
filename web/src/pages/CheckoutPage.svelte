@@ -1,5 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
+  import Icon from '../lib/Icon.svelte'
+  import ProductImage from '../lib/ProductImage.svelte'
   import { ApiError, describeError, request } from '../lib/api'
   import { acceptPriceChanges, resolveStockIssue } from '../lib/cart'
   import { formatCop } from '../lib/money'
@@ -46,7 +48,8 @@
 
   function nameOf(issue: CartIssue) {
     const item = findVariant(issue.variantId)
-    return item ? `${item.product.name} · ${item.variant.name}` : 'Un producto'
+    if (!item) return 'Un producto'
+    return item.product.variants.length > 1 ? `${item.product.name} (${item.variant.name})` : item.product.name
   }
 
   function knownPrice(variantId: string) {
@@ -104,74 +107,122 @@
   }
 </script>
 
-<h1>Finalizar compra</h1>
+<ol class="steps" aria-label="Pasos">
+  <li class="done"><span>1</span> Carrito</li>
+  <li class="current" aria-current="step"><span>2</span> Envío y confirmación</li>
+  <li><span>3</span> Pago</li>
+</ol>
 
-{#if error}<p class="notice error" role="alert">{error}</p>{/if}
+<h1>Revisa tu pedido</h1>
+
+{#if error}
+  <p class="notice error" role="alert"><Icon name="alert" size={18} /> {error}</p>
+{/if}
 
 {#if !priced}
-  {#if !error}<p class="loading">Confirmando precios y disponibilidad…</p>{/if}
-  {#if error}<button class="button" onclick={refresh}>Reintentar</button>{/if}
+  {#if error}
+    <button class="button" onclick={refresh}>Intentar de nuevo</button>
+  {:else}
+    <div class="checking"><span class="spinner" aria-hidden="true"></span> Confirmando precios y disponibilidad con la tienda…</div>
+  {/if}
 {:else}
-  {#if priceChanges.length > 0}
-    <section class="notice warn">
-      <h2>Algunos precios cambiaron</h2>
-      <ul>
-        {#each priceChanges as issue (issue.variantId)}
-          <li>
-            {nameOf(issue)}: <s>{formatCop(knownPrice(issue.variantId))}</s> → <strong>{formatCop(issue.currentUnitPriceCents ?? 0)}</strong>
-          </li>
-        {/each}
-      </ul>
-      <button class="button" onclick={acceptPrices}>Entendido, usar precios nuevos</button>
-    </section>
-  {/if}
+  <div class="two-col">
+    <div class="stack">
+      {#if priceChanges.length > 0}
+        <section class="issue-card">
+          <header><Icon name="alert" /> <h2>Algunos precios cambiaron</h2></header>
+          <p class="muted small">Mientras armabas tu carrito, la tienda actualizó estos precios. Revísalos antes de seguir.</p>
+          <ul>
+            {#each priceChanges as issue (issue.variantId)}
+              {@const before = knownPrice(issue.variantId)}
+              {@const after = issue.currentUnitPriceCents ?? 0}
+              <li>
+                <span>{nameOf(issue)}</span>
+                <span class="price-change">
+                  <s>{formatCop(before)}</s>
+                  <Icon name="arrow" size={14} />
+                  <strong class:up={after > before} class:down={after < before}>{formatCop(after)}</strong>
+                </span>
+              </li>
+            {/each}
+          </ul>
+          <button class="button primary" onclick={acceptPrices}>Entendido, seguir con los precios nuevos</button>
+        </section>
+      {/if}
 
-  {#if stockIssues.length > 0}
-    <section class="notice warn">
-      <h2>Revisa la disponibilidad</h2>
-      <ul>
-        {#each stockIssues as issue (issue.variantId)}
-          <li>
-            {nameOf(issue)}:
-            {#if issue.code === 'insufficientStock'}
-              solo quedan {issue.available}.
-              <button class="link" onclick={() => fix(issue)}>Llevar {issue.available}</button>
-            {:else}
-              {issue.code === 'outOfStock' ? 'se agotó.' : 'ya no está disponible.'}
-              <button class="link" onclick={() => fix(issue)}>Quitar</button>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/if}
+      {#if stockIssues.length > 0}
+        <section class="issue-card">
+          <header><Icon name="alert" /> <h2>Revisa la disponibilidad</h2></header>
+          <ul>
+            {#each stockIssues as issue (issue.variantId)}
+              <li>
+                <span>
+                  {nameOf(issue)}
+                  <span class="muted small">
+                    {#if issue.code === 'insufficientStock'}· solo quedan {issue.available}{:else if issue.code === 'outOfStock'}· se agotó{:else}· ya no está disponible{/if}
+                  </span>
+                </span>
+                <button class="button small" onclick={() => fix(issue)}>
+                  {issue.code === 'insufficientStock' ? `Llevar ${issue.available}` : 'Quitar'}
+                </button>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
 
-  <section class="summary">
-    <ul class="plain">
-      {#each priced.lines as line (line.variantId)}
-        <li class="row"><span>{line.quantity} × {line.name}</span><span>{formatCop(line.lineTotalCents)}</span></li>
-      {/each}
-    </ul>
-    {#if priced.discountCents > 0}
-      <p class="row muted"><span>Descuentos</span><span>−{formatCop(priced.discountCents)}</span></p>
-    {/if}
-    <p class="row total"><span>Total</span><strong>{formatCop(priced.totalCents)}</strong></p>
-  </section>
-
-  <form class="address" onsubmit={placeOrder}>
-    <h2>¿A dónde lo enviamos?</h2>
-    <label>Nombre de quien recibe <input required maxlength="120" autocomplete="name" bind:value={address.recipientName} /></label>
-    <label>Celular <input required type="tel" pattern="\+?[0-9 ]{'{7,20}'}" autocomplete="tel" bind:value={address.phone} /></label>
-    <label>Dirección o indicaciones <input required maxlength="200" placeholder="Vereda, finca, barrio, calle…" bind:value={address.addressLine} /></label>
-    <div class="two">
-      <label>Municipio <input required maxlength="80" bind:value={address.city} /></label>
-      <label>Departamento <input required maxlength="80" bind:value={address.department} /></label>
+      <form id="checkout-form" class="panel address" onsubmit={placeOrder}>
+        <header><Icon name="truck" /> <h2>¿A dónde lo enviamos?</h2></header>
+        <label>Nombre de quien recibe
+          <input required maxlength="120" autocomplete="name" bind:value={address.recipientName} />
+        </label>
+        <label>Celular
+          <input required type="tel" inputmode="tel" pattern="\+?[0-9 ]{'{7,20}'}" autocomplete="tel" placeholder="300 123 4567" bind:value={address.phone} />
+        </label>
+        <label>Dirección o indicaciones
+          <input required maxlength="200" placeholder="Vereda, finca, barrio o calle" bind:value={address.addressLine} />
+          <small class="muted">En zona rural, cuéntanos cómo llegar: vereda, finca, punto de referencia.</small>
+        </label>
+        <div class="two">
+          <label>Municipio <input required maxlength="80" bind:value={address.city} /></label>
+          <label>Departamento <input required maxlength="80" bind:value={address.department} /></label>
+        </div>
+        <p class="muted small">Guardamos esta dirección en tu celular para la próxima compra.</p>
+      </form>
     </div>
 
-    <button class="button primary" type="submit" disabled={!canPay}>
-      {busy ? 'Confirmando…' : `Confirmar pedido por ${formatCop(priced.totalCents)}`}
-    </button>
-    {#if !connection.online}<p class="muted small">Necesitas conexión para confirmar.</p>{/if}
-    <p class="muted small">El pago en línea se habilita en la siguiente versión; por ahora el pedido queda pendiente de pago.</p>
-  </form>
+    <aside class="summary-card">
+      <h2>Tu pedido</h2>
+      <ul class="summary-lines">
+        {#each priced.lines as line (line.variantId)}
+          {@const item = findVariant(line.variantId)}
+          <li>
+            <ProductImage name={item?.product.name ?? line.name} url={item?.product.imageUrl} size="thumb" />
+            <span class="grow">
+              {item?.product.name ?? line.name}
+              <span class="muted small">× {line.quantity}</span>
+            </span>
+            <span>{formatCop(line.lineTotalCents)}</span>
+          </li>
+        {/each}
+      </ul>
+      <div class="totals">
+        <p class="row"><span>Subtotal</span><span>{formatCop(priced.subtotalCents)}</span></p>
+        {#if priced.discountCents > 0}
+          <p class="row savings"><span>Ahorras</span><span>−{formatCop(priced.discountCents)}</span></p>
+        {/if}
+        <p class="row total"><span>Total</span><strong>{formatCop(priced.totalCents)}</strong></p>
+      </div>
+
+      <button class="button primary block" type="submit" form="checkout-form" disabled={!canPay}>
+        {#if busy}<span class="spinner" aria-hidden="true"></span> Confirmando…{:else}Confirmar pedido{/if}
+      </button>
+      {#if priceChanges.length > 0}
+        <p class="muted small center">Acepta los precios nuevos para continuar.</p>
+      {:else if !connection.online}
+        <p class="muted small center">Necesitas señal para confirmar.</p>
+      {/if}
+      <p class="hint"><Icon name="lock" size={16} /> El pago en línea llega en la próxima versión. Por ahora apartamos tus productos y el pedido queda pendiente de pago.</p>
+    </aside>
+  </div>
 {/if}

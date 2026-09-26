@@ -1,9 +1,11 @@
 <script lang="ts">
+  import Icon from '../lib/Icon.svelte'
+  import ProductImage from '../lib/ProductImage.svelte'
   import { describeError, request } from '../lib/api'
   import { formatCop } from '../lib/money'
   import { dateFormat, statusLabel } from '../lib/orderStatus'
   import { route } from '../lib/router.svelte'
-  import { session } from '../lib/state.svelte'
+  import { findVariant, session } from '../lib/state.svelte'
   import type { Order } from '../lib/types'
 
   let { id }: { id: string } = $props()
@@ -13,6 +15,7 @@
   let busy = $state(false)
 
   const isNew = $derived(route.query.has('new'))
+  const closed = $derived(order?.status === 'cancelled' || order?.status === 'expired')
 
   $effect(() => {
     if (!session.ready) return
@@ -23,7 +26,7 @@
   })
 
   async function cancel() {
-    if (!confirm('¿Cancelar este pedido?')) return
+    if (!confirm('¿Seguro que quieres cancelar este pedido? Los productos vuelven a la tienda.')) return
     busy = true
     try {
       order = await request<Order>(`/api/orders/${id}/cancel`, { method: 'POST' })
@@ -36,40 +39,75 @@
 </script>
 
 {#if error}
-  <p class="notice error">{error}</p>
+  <p class="notice error"><Icon name="alert" size={18} /> {error}</p>
 {:else if !order}
-  <p class="loading">Cargando…</p>
+  <div class="skeleton-block" aria-busy="true"></div>
 {:else}
+  <a class="back" href="#/orders"><Icon name="back" size={18} /> Mis pedidos</a>
+
   {#if isNew}
-    <p class="notice success" role="status">¡Pedido registrado! Guardamos los productos para ti mientras completas el pago.</p>
+    <section class="celebrate">
+      <div class="check-circle"><Icon name="check" size={30} /></div>
+      <div>
+        <h1>¡Pedido registrado!</h1>
+        <p>Apartamos tus productos. Te avisaremos cuando el pago esté disponible para completarlo.</p>
+      </div>
+    </section>
+  {:else}
+    <div class="page-head">
+      <h1>Pedido #{order.id.slice(-6).toUpperCase()}</h1>
+      <span class="status {order.status}">{statusLabel[order.status]}</span>
+    </div>
   {/if}
 
-  <a class="back" href="#/orders">← Mis pedidos</a>
-  <h1>Pedido del {dateFormat.format(new Date(order.createdAt))}</h1>
-  <p><span class="status {order.status}">{statusLabel[order.status]}</span></p>
+  <p class="muted">Hecho el {dateFormat.format(new Date(order.createdAt))}</p>
 
-  <section class="summary">
-    <ul class="plain">
-      {#each order.lines as line (line.variantId)}
-        <li class="row"><span>{line.quantity} × {line.name}</span><span>{formatCop(line.lineTotalCents)}</span></li>
-      {/each}
-    </ul>
-    {#if order.discountCents > 0}
-      <p class="row muted"><span>Descuentos</span><span>−{formatCop(order.discountCents)}</span></p>
-    {/if}
-    <p class="row total"><span>Total</span><strong>{formatCop(order.totalCents)}</strong></p>
-  </section>
-
-  <section>
-    <h2>Envío</h2>
-    <p>
-      {order.shippingAddress.recipientName} · {order.shippingAddress.phone}<br />
-      {order.shippingAddress.addressLine}<br />
-      {order.shippingAddress.city}, {order.shippingAddress.department}
-    </p>
-  </section>
-
-  {#if order.status === 'pendingPayment'}
-    <button class="button" onclick={cancel} disabled={busy}>Cancelar pedido</button>
+  {#if !closed}
+    <ol class="progress" aria-label="Estado del pedido">
+      <li class="done"><span><Icon name="check" size={16} /></span> Pedido registrado</li>
+      <li class:done={order.status === 'paid'} class:current={order.status === 'pendingPayment'}>
+        <span>{#if order.status === 'paid'}<Icon name="check" size={16} />{:else}2{/if}</span>
+        {order.status === 'paid' ? 'Pagado' : 'Pago pendiente'}
+      </li>
+      <li><span>3</span> En camino</li>
+    </ol>
+  {:else}
+    <p class="notice">Este pedido está {statusLabel[order.status].toLowerCase()}. Los productos volvieron a la tienda.</p>
   {/if}
+
+  <div class="two-col">
+    <section class="panel">
+      <h2>Productos</h2>
+      <ul class="summary-lines">
+        {#each order.lines as line (line.variantId)}
+          {@const item = findVariant(line.variantId)}
+          <li>
+            <ProductImage name={item?.product.name ?? line.name} url={item?.product.imageUrl} size="thumb" />
+            <span class="grow">{line.name} <span class="muted small">× {line.quantity}</span></span>
+            <span>{formatCop(line.lineTotalCents)}</span>
+          </li>
+        {/each}
+      </ul>
+      <div class="totals">
+        <p class="row"><span>Subtotal</span><span>{formatCop(order.subtotalCents)}</span></p>
+        {#if order.discountCents > 0}
+          <p class="row savings"><span>Ahorraste</span><span>−{formatCop(order.discountCents)}</span></p>
+        {/if}
+        <p class="row total"><span>Total</span><strong>{formatCop(order.totalCents)}</strong></p>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h2><Icon name="truck" size={20} /> Envío</h2>
+      <p>
+        <strong>{order.shippingAddress.recipientName}</strong><br />
+        {order.shippingAddress.addressLine}<br />
+        {order.shippingAddress.city}, {order.shippingAddress.department}<br />
+        <span class="muted">{order.shippingAddress.phone}</span>
+      </p>
+      {#if order.status === 'pendingPayment'}
+        <button class="button ghost block danger" onclick={cancel} disabled={busy}>Cancelar pedido</button>
+      {/if}
+    </aside>
+  </div>
 {/if}

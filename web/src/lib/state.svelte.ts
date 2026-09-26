@@ -68,8 +68,8 @@ export function updateCart(change: (lines: CartLine[]) => CartLine[]) {
   scheduleCartSync()
 }
 
-export const addToCart = (variantId: string, unitPriceCents: number) =>
-  updateCart((lines) => cartOps.addItem(lines, variantId, unitPriceCents))
+export const addToCart = (variantId: string, unitPriceCents: number, quantity = 1) =>
+  updateCart((lines) => cartOps.addItem(lines, variantId, unitPriceCents, quantity))
 
 export const setCartQuantity = (variantId: string, quantity: number) =>
   updateCart((lines) => cartOps.setQuantity(lines, variantId, quantity))

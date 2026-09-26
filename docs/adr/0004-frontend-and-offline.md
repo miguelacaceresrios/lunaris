@@ -9,7 +9,7 @@ Many customers are in rural areas with 2G/3G or intermittent signal and prepaid 
 
 ## Decision
 
-- **Svelte 5 + Vite + TypeScript, as a single-page app.** The production build is about 25 KB of JS gzipped (the whole app), which matters more here than anything else. There's no SSR or meta-framework: the API already exists and there's nothing to render on the server.
+- **Svelte 5 + Vite + TypeScript, as a single-page app.** The production build is about 31 KB of JS and 6 KB of CSS gzipped (the whole app), which matters more here than anything else. The only web font (Fraunces, weight axis, latin subset, 36 KB) is cached forever after the first load; body text uses the system font. There's no SSR or meta-framework: the API already exists and there's nothing to render on the server.
 - **vite-plugin-pwa (Workbox)** generates the service worker and the manifest:
   - The app shell is precached, so the app opens with no connection.
   - `/api/catalog` is `NetworkFirst` with a 4-second timeout. With a weak signal the last cached catalog is shown instead of a spinner. When the network works, the API's ETag makes the revalidation a 304 with no body.
@@ -25,6 +25,7 @@ Many customers are in rural areas with 2G/3G or intermittent signal and prepaid 
   - If something changes between that screen and confirming, the API answers 409 with the new cart and the page shows it again.
 - **Retries without duplicate orders.** The idempotency key is derived from cart + address + total and kept in localStorage until the order is confirmed. A timeout followed by a retry reuses the same key.
 - **Refresh tokens are serialized between tabs** with the Web Locks API (see ADR 0003).
+- Products without a photo get a generated woven pattern (inline SVG, derived from the name) instead of a placeholder image: no extra requests and it works offline.
 - **Hash routing** (`#/p/slug`), so every route works from the cache without server rewrites.
 
 ## Alternatives
