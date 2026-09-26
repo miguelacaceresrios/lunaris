@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../lib/Icon.svelte'
+  import ProductCard from '../lib/ProductCard.svelte'
   import ProductImage from '../lib/ProductImage.svelte'
   import { MAX_QUANTITY } from '../lib/cart'
   import { formatCop } from '../lib/money'
@@ -10,6 +11,11 @@
 
   const product = $derived(catalog.data?.products.find((p) => p.slug === slug))
   const category = $derived(catalog.data?.categories.find((c) => c.id === product?.categoryId))
+  // Same category first, then the rest, so there's always something to suggest.
+  const related = $derived.by(() => {
+    const others = (catalog.data?.products ?? []).filter((p) => p.id !== product?.id)
+    return [...others.filter((p) => p.categoryId === product?.categoryId), ...others.filter((p) => p.categoryId !== product?.categoryId)].slice(0, 4)
+  })
   let selectedId = $state<string | null>(null)
   let quantity = $state(1)
 
@@ -97,6 +103,18 @@
       </ul>
     </div>
   </article>
+
+  {#if related.length > 0}
+    <section class="section">
+      <div class="section-title">
+        <p class="eyebrow">Sigue mirando</p>
+        <h2>También te puede gustar</h2>
+      </div>
+      <ul class="grid">
+        {#each related as p (p.id)}<li><ProductCard product={p} /></li>{/each}
+      </ul>
+    </section>
+  {/if}
 
   {#if selected?.inStock}
     <div class="sticky-buy">

@@ -14,6 +14,8 @@
   import OrdersPage from './pages/OrdersPage.svelte'
   import OrderPage from './pages/OrderPage.svelte'
   import AccountPage from './pages/AccountPage.svelte'
+  import CreditsPage from './pages/CreditsPage.svelte'
+  import WovenBand from './lib/WovenBand.svelte'
 
   onMount(() => {
     void loadCatalog()
@@ -73,6 +75,8 @@
     <CheckoutPage />
   {:else if section === 'login'}
     <LoginPage />
+  {:else if section === 'creditos'}
+    <CreditsPage />
   {:else if section === 'account'}
     <AccountPage />
   {:else if section === 'orders' && param}
@@ -88,7 +92,18 @@
 </main>
 
 <footer class="site-footer">
-  <p><strong>Lunaris</strong> · Hecho a mano en Colombia, pensado para llegar donde la señal no llega.</p>
+  <WovenBand tone="dark" />
+  <div class="footer-inner">
+    <div>
+      <p class="footer-brand">Lunaris</p>
+      <p>Artesanías colombianas, pensadas para llegar donde la señal no llega.</p>
+    </div>
+    <nav aria-label="Pie de página">
+      <a href="#/">Tienda</a>
+      <a href="#/orders">Mis pedidos</a>
+      <a href="#/creditos">Créditos de fotos</a>
+    </nav>
+  </div>
 </footer>
 
 <nav class="tabbar" aria-label="Principal">
