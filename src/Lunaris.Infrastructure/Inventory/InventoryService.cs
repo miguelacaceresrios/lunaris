@@ -131,6 +131,12 @@ public sealed partial class InventoryService(
         var reservation = await db.Reservations.Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == reservationId, ct)
             ?? throw new KeyNotFoundException($"Reservation {reservationId} not found.");
         var stock = await LoadStockAsync(db, reservation.Lines.Select(l => l.VariantId), ct);
+
+        // The reads above are separate statements. Re-reading the reservation after the stock means
+        // the stock we hold is never newer than the reservation state: if the reservation was
+        // expired/committed in between we see its new status, and if the stock changed after we
+        // read it, the rowversion check on save forces a retry.
+        await db.Entry(reservation).ReloadAsync(ct);
         return (reservation, stock);
     }
 

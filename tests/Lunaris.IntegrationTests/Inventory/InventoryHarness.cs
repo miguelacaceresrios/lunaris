@@ -27,15 +27,16 @@ internal sealed class InventoryHarness : IAsyncDisposable
 
     public FakeTimeProvider Time { get; }
 
-    public static async Task<InventoryHarness> CreateAsync(SqlServerFixture sql)
+    public static async Task<InventoryHarness> CreateAsync(SqlServerFixture sql, Action<IServiceCollection>? configure = null)
     {
         var connectionString = sql.NewDatabaseConnectionString();
-        var services = new ServiceCollection()
+        var collection = new ServiceCollection()
             .AddLogging()
             .AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero)))
             .AddLunarisInfrastructure(_ => connectionString)
-            .Configure<InventoryOptions>(o => o.ReservationTtl = Ttl)
-            .BuildServiceProvider();
+            .Configure<InventoryOptions>(o => o.ReservationTtl = Ttl);
+        configure?.Invoke(collection);
+        var services = collection.BuildServiceProvider();
 
         var harness = new InventoryHarness(services);
         await using var db = await harness.NewDbAsync();
