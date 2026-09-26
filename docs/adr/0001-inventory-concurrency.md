@@ -1,30 +1,30 @@
-# ADR 0001 — Concurrencia de inventario: reservas con TTL y bloqueo optimista
+# 1. Inventory concurrency
 
-- Estado: aceptado
-- Fecha: 2026-09-26
+Date: 2026-09-26
+Status: accepted
 
-## Contexto
+## Context
 
-Varios compradores pueden intentar pagar la última unidad al mismo tiempo. El pago con la pasarela tarda (minutos, a veces más si el usuario tiene mala conexión), así que el stock debe quedar apartado durante el checkout y volver al inventario si el pago nunca llega. Requisito duro: cero sobreventa.
+Several customers can try to buy the last unit at the same time, and a payment can take minutes to confirm (longer on a bad connection). Stock has to be held while the customer pays and go back to the shelf if the payment never arrives. Overselling is not acceptable.
 
-## Decisión
+## Decision
 
-1. **Stock en su propia tabla** (`StockItems`, 1:1 con la variante) con `OnHand` (unidades físicas) y `Reserved` (apartadas). `Available = OnHand - Reserved`. Separarlo de `ProductVariants` evita que editar el precio o el nombre compita con el tráfico del checkout.
-2. **Reserva al iniciar el checkout** (`Reservation` + líneas), todo o nada, con expiración (`ExpiresAt`, 15 min por defecto). Estados: `Active → Committed | Released | Expired`.
-3. **Bloqueo optimista con `rowversion`** en `StockItems` y en `Reservations`. Cada operación lee, aplica las reglas del dominio y guarda en un único `SaveChanges` (una transacción). Si otra transacción modificó las mismas filas, SQL Server no actualiza la fila, EF lanza `DbUpdateConcurrencyException` y la operación completa se reintenta sobre datos frescos (hasta 10 intentos, con *jitter*).
-4. **Expiración por barrido**: un `BackgroundService` libera por lotes las reservas vencidas, cada una en su propia unidad de trabajo.
-5. **Pago tardío**: si el pago se confirma después de que la reserva expiró, se intenta tomar el stock de nuevo; si ya se vendió, el resultado es `StockUnavailable` (la fase de pagos lo convertirá en reembolso/revisión). Una reserva `Active` con TTL vencido que aún no barrió el worker se confirma normalmente: las unidades siguen apartadas.
-6. **Defensa en profundidad**: `CHECK (OnHand >= 0)` y `CHECK (Reserved >= 0 AND Reserved <= OnHand)` en la base. Aunque un bug saltara el dominio, la base rechaza un estado sobrevendido.
+- Stock lives in its own table (`StockItems`, one row per variant) with `OnHand` and `Reserved`. Available = OnHand - Reserved. Keeping it off `ProductVariants` means editing a price doesn't conflict with checkouts.
+- Starting a checkout creates a `Reservation` (all lines or nothing) that expires after 15 minutes by default. States: Active → Committed / Released / Expired.
+- Optimistic concurrency with `rowversion` on `StockItems` and `Reservations`. Each operation reads, applies the domain rules and saves in one `SaveChanges`. On `DbUpdateConcurrencyException` the whole operation is retried with fresh data (max 10 attempts, small random delay).
+- A background service expires due reservations in batches, one transaction per reservation.
+- If a payment is confirmed after the reservation expired, we try to take the stock again. If it was sold in the meantime the result is `StockUnavailable` and the payments phase handles the refund.
+- CHECK constraints (`OnHand >= 0`, `0 <= Reserved <= OnHand`) so the database rejects an oversold state even if some code path skips the domain.
 
-## Alternativas consideradas
+## Alternatives
 
-- **Bloqueo pesimista** (`UPDLOCK`/`SELECT ... FOR UPDATE`): correcto, pero mantiene locks durante la lectura y complica los reintentos con la estrategia de reconexión de EF. Con poca contención (lo normal en una tienda pequeña) el optimista no bloquea a nadie.
-- **`UPDATE` condicional atómico** (`SET Reserved = Reserved + @q WHERE OnHand - Reserved >= @q`): muy eficiente para un solo ítem bajo alta contención, pero reparte las reglas de negocio entre SQL y C# y complica reservas de varias líneas. Es la vía de escape si un producto "hot" genera demasiados reintentos.
-- **Descontar stock solo al confirmar el pago**: sin reservas no hay que expirar nada, pero dos personas pueden pagar la misma unidad y una termina en reembolso. Inaceptable.
-- **Expirar con un job de SQL Agent o Azure Function**: añade infraestructura; el `BackgroundService` basta mientras haya una instancia. Con varias instancias sigue siendo correcto (el rowversion evita dobles liberaciones), solo hay trabajo duplicado.
+- Pessimistic locking (`UPDLOCK`): works, but holds locks while reading and doesn't play well with EF's retrying execution strategy. With the low contention of a small shop, optimistic is enough.
+- Conditional update (`UPDATE ... SET Reserved = Reserved + @q WHERE OnHand - Reserved >= @q`): faster for a single hot item, but splits the rules between SQL and C# and gets awkward with multi-line reservations. Good fallback if one product ever causes too many retries.
+- Decrement stock only when the payment is approved: no expiry needed, but two people can pay for the same unit and one of them gets refunded.
+- SQL Agent job / Azure Function for expiry: extra infrastructure for no real gain right now. With several API instances the hosted service is still correct (rowversion prevents double releases), it just does duplicate work.
 
-## Consecuencias
+## Consequences
 
-- Bajo contención extrema sobre un mismo SKU aumentan los reintentos; agotados, la operación falla con `DbUpdateConcurrencyException` y la API deberá responder 409 para que el cliente reintente.
-- La lógica de estados vive en el dominio (`Reservation`, `StockItem`) y se prueba sin base de datos con property-based testing; la concurrencia real se prueba contra SQL Server en Testcontainers (50 compradores simultáneos por la última unidad: gana exactamente uno).
-- El stock "reservado" es visible como no disponible durante el TTL aunque el usuario abandone el checkout; el TTL es configurable (`InventoryOptions`).
+- Under heavy contention on one SKU retries go up; if they run out the API returns 409 and the client retries.
+- Reservation/stock rules are plain C# tested with property-based tests; the real concurrency is tested against SQL Server in Testcontainers (50 buyers, 1 unit, exactly one wins).
+- Abandoned checkouts keep stock unavailable until the TTL passes. The TTL is configurable.
