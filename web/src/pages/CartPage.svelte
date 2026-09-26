@@ -1,13 +1,22 @@
 <script lang="ts">
   import Icon from '../lib/Icon.svelte'
+  import ProductCard from '../lib/ProductCard.svelte'
   import ProductImage from '../lib/ProductImage.svelte'
   import { estimatedTotal, itemCount } from '../lib/cart'
   import { formatCop } from '../lib/money'
-  import { cart, connection, findVariant, session, setCartQuantity } from '../lib/state.svelte'
+  import { cart, catalog, connection, findVariant, session, setCartQuantity } from '../lib/state.svelte'
 
   const count = $derived(itemCount(cart.lines))
   const total = $derived(estimatedTotal(cart.lines))
   const checkoutHref = $derived(session.user ? '#/checkout' : '#/login?next=/checkout')
+
+  // Small, in-stock things the customer doesn't have yet, cheapest first: easy to add on top.
+  const suggestions = $derived(
+    (catalog.data?.products ?? [])
+      .filter((p) => p.variants.some((v) => v.inStock) && !p.variants.some((v) => cart.lines.some((l) => l.variantId === v.id)))
+      .sort((a, b) => Math.min(...a.variants.map((v) => v.unitPriceCents)) - Math.min(...b.variants.map((v) => v.unitPriceCents)))
+      .slice(0, 4),
+  )
 </script>
 
 <div class="page-head">
@@ -73,4 +82,16 @@
       <a class="button primary" href={checkoutHref}>Continuar</a>
     </div>
   {/if}
+{/if}
+
+{#if suggestions.length > 0}
+  <section class="section">
+    <div class="section-title">
+      <p class="eyebrow">{cart.lines.length === 0 ? 'Para empezar' : 'Completa tu pedido'}</p>
+      <h2>{cart.lines.length === 0 ? 'Algunas ideas' : 'Ya que vas a pedir…'}</h2>
+    </div>
+    <ul class="grid">
+      {#each suggestions as p (p.id)}<li><ProductCard product={p} /></li>{/each}
+    </ul>
+  </section>
 {/if}

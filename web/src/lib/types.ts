@@ -20,6 +20,7 @@ export type Variant = {
   unitPriceCents: number
   discountPercent: number
   inStock: boolean
+  lowStock: boolean
 }
 
 export type User = { id: string; email: string; role: 'customer' | 'admin' }

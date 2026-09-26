@@ -3,28 +3,74 @@
   import ProductCard from '../lib/ProductCard.svelte'
   import Stamp from '../lib/Stamp.svelte'
   import WovenBand from '../lib/WovenBand.svelte'
+  import { categoryOrder, crafts } from '../lib/crafts'
   import { catalog, loadCatalog } from '../lib/state.svelte'
+  import type { Product } from '../lib/types'
+
+  type Sort = 'featured' | 'priceAsc' | 'priceDesc'
 
   let category = $state<string | null>(null)
   let search = $state('')
+  let sort = $state<Sort>('featured')
   let shop: HTMLElement | undefined = $state()
   let how: HTMLElement | undefined = $state()
 
-  const categoryName = $derived(new Map((catalog.data?.categories ?? []).map((c) => [c.id, c.name])))
+  const categories = $derived(
+    [...(catalog.data?.categories ?? [])].sort((a, b) => rank(a.slug) - rank(b.slug)),
+  )
+  const categoryName = $derived(new Map(categories.map((c) => [c.id, c.name])))
+  const categoryRank = $derived(new Map(categories.map((c, i) => [c.id, i])))
 
   // Categories that actually have products, each shown with its first product's photo.
   const categoryTiles = $derived(
-    (catalog.data?.categories ?? [])
-      .map((c) => ({ ...c, cover: catalog.data!.products.find((p) => p.categoryId === c.id && p.imageUrl)?.imageUrl }))
+    categories
+      .map((c) => {
+        const inCategory = catalog.data!.products.filter((p) => p.categoryId === c.id && p.imageUrl)
+        const cover = inCategory.find((p) => p.slug === crafts[c.slug]?.featured) ?? inCategory[0]
+        return { ...c, cover: cover?.imageUrl }
+      })
       .filter((c) => catalog.data!.products.some((p) => p.categoryId === c.id)),
+  )
+
+  // Three crafts told as a story on the home page, each with its category's photo.
+  const stories = $derived(
+    categoryTiles
+      .filter((c) => crafts[c.slug] && c.cover)
+      .slice(0, 3)
+      .map((c) => ({ ...c, craft: crafts[c.slug] })),
   )
 
   const products = $derived.by(() => {
     const term = normalize(search)
-    return (catalog.data?.products ?? []).filter(
+    const found = (catalog.data?.products ?? []).filter(
       (p) => (category === null || p.categoryId === category) && (term === '' || normalize(`${p.name} ${p.description}`).includes(term)),
     )
+    return found.sort(compare)
   })
+
+  const featuredSlugs = new Set(Object.values(crafts).map((c) => c.featured))
+
+  function rank(slug: string) {
+    const i = categoryOrder.indexOf(slug)
+    return i === -1 ? categoryOrder.length : i
+  }
+
+  function fromPrice(p: Product) {
+    return Math.min(...p.variants.map((v) => v.unitPriceCents))
+  }
+
+  // Featured: by category order, in-stock items before sold-out ones.
+  function compare(a: Product, b: Product) {
+    if (sort === 'priceAsc') return fromPrice(a) - fromPrice(b)
+    if (sort === 'priceDesc') return fromPrice(b) - fromPrice(a)
+    const soldOut = (p: Product) => (p.variants.some((v) => v.inStock) ? 0 : 1)
+    const featured = (p: Product) => (featuredSlugs.has(p.slug) ? 0 : 1)
+    return (
+      soldOut(a) - soldOut(b) ||
+      (categoryRank.get(a.categoryId) ?? 0) - (categoryRank.get(b.categoryId) ?? 0) ||
+      featured(a) - featured(b)
+    )
+  }
 
   // "sombrero" finds "Sombrero" and "artesania" finds "Artesanía".
   function normalize(text: string) {
@@ -108,11 +154,21 @@
       </label>
     </div>
 
-    <div class="chips" role="group" aria-label="Categorías">
-      <button class="chip" aria-pressed={category === null} onclick={() => (category = null)}>Todo</button>
-      {#each categoryTiles as c (c.id)}
-        <button class="chip" aria-pressed={category === c.id} onclick={() => (category = c.id)}>{c.name}</button>
-      {/each}
+    <div class="filter-row">
+      <div class="chips" role="group" aria-label="Categorías">
+        <button class="chip" aria-pressed={category === null} onclick={() => (category = null)}>Todo</button>
+        {#each categoryTiles as c (c.id)}
+          <button class="chip" aria-pressed={category === c.id} onclick={() => (category = c.id)}>{c.name}</button>
+        {/each}
+      </div>
+      <label class="sort">
+        <span class="muted small">Ordenar</span>
+        <select bind:value={sort}>
+          <option value="featured">Destacados</option>
+          <option value="priceAsc">Menor precio</option>
+          <option value="priceDesc">Mayor precio</option>
+        </select>
+      </label>
     </div>
 
     {#if products.length === 0}
@@ -130,6 +186,26 @@
     {/if}
   {/if}
 </section>
+
+{#if stories.length > 0}
+  <section class="section stories">
+    <div class="section-title center-title">
+      <p class="eyebrow">El oficio</p>
+      <h2>Cada pieza tiene de dónde venir</h2>
+    </div>
+    {#each stories as s, i (s.id)}
+      <article class="story" class:flip={i % 2 === 1}>
+        <div class="story-photo"><img src={s.cover} alt="" loading="lazy" /></div>
+        <div class="story-text">
+          <p class="eyebrow">{s.craft.region} · {s.craft.material}</p>
+          <h3>{s.craft.title}</h3>
+          <p>{s.craft.story}</p>
+          <button class="link arrow-link" onclick={() => pick(s.id)}>Ver {s.name.toLowerCase()} <Icon name="arrow" size={18} /></button>
+        </div>
+      </article>
+    {/each}
+  </section>
+{/if}
 
 <section class="how bleed" bind:this={how}>
   <WovenBand />
