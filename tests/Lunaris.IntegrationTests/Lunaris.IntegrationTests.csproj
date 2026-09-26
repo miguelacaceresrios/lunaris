@@ -11,10 +11,11 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Testcontainers.MsSql" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Lunaris.Infrastructure\Lunaris.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Lunaris.Api\Lunaris.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>
