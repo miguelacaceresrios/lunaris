@@ -1,3 +1,5 @@
+using Lunaris.Domain.Pricing;
+
 namespace Lunaris.Domain.Catalog;
 
 public sealed class ProductVariant
@@ -20,5 +22,20 @@ public sealed class ProductVariant
     public string Sku { get; private set; } = null!;
     public string Name { get; private set; } = null!;
     public Money Price { get; private set; }
+    public int DiscountPercent { get; private set; }
     public bool IsActive { get; private set; }
+
+    public Money UnitPrice => PriceCalculator.ApplyDiscount(Price, DiscountPercent);
+
+    public void ChangePrice(Money price) => Price = price;
+
+    public void SetDiscount(int percent)
+    {
+        PriceCalculator.EnsureValidDiscount(percent);
+        DiscountPercent = percent;
+    }
+
+    public void Deactivate() => IsActive = false;
+
+    public void Activate() => IsActive = true;
 }
