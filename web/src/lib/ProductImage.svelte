@@ -6,9 +6,9 @@
 </script>
 
 {#if url}
-  <img class="product-image {size}" src={url} alt={name} loading="lazy" decoding="async" />
+  <img class="product-image size-{size}" src={url} alt={name} loading="lazy" decoding="async" />
 {:else}
-  <div class="product-image placeholder {size}" style="--hue: {hue}" aria-hidden="true">
+  <div class="product-image placeholder size-{size}" style="--hue: {hue}" aria-hidden="true">
     <span>{name.charAt(0)}</span>
   </div>
 {/if}

@@ -96,8 +96,8 @@ label { display: grid; gap: 4px; font-size: 0.9rem; font-weight: 600; }
 
 .product-image { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--border); }
 .product-image.placeholder { display: grid; place-items: center; background: linear-gradient(135deg, hsl(var(--hue) 35% 78%), hsl(calc(var(--hue) + 40) 35% 64%)); color: rgb(255 255 255 / 0.9); font-size: 2.6rem; font-weight: 800; }
-.product-image.large { border-radius: var(--radius); font-size: 5rem; }
-.product-image.thumb { width: 56px; height: 56px; border-radius: 8px; font-size: 1.3rem; flex: none; }
+.product-image.size-large { border-radius: var(--radius); font-size: 5rem; }
+.product-image.size-thumb { width: 56px; height: 56px; border-radius: 8px; font-size: 1.3rem; flex: none; }
 
 /* ---------- product ---------- */
 
