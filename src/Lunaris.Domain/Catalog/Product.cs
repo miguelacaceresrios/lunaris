@@ -23,8 +23,15 @@ public sealed class Product
     public string Name { get; private set; } = null!;
     public string Slug { get; private set; } = null!;
     public string Description { get; private set; } = null!;
+    public string? ImageUrl { get; private set; }
     public bool IsActive { get; private set; }
     public IReadOnlyList<ProductVariant> Variants => _variants;
+
+    public void SetImage(string? imageUrl) => ImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
+
+    public void Deactivate() => IsActive = false;
+
+    public void Activate() => IsActive = true;
 
     public ProductVariant AddVariant(string sku, string name, Money price)
     {

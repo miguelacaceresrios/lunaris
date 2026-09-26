@@ -1,0 +1,116 @@
+using Lunaris.Domain.Pricing;
+
+namespace Lunaris.Domain.Ordering;
+
+public enum OrderStatus
+{
+    PendingPayment,
+    Paid,
+    Cancelled,
+    Expired,
+}
+
+public sealed record ShippingAddress(string RecipientName, string Phone, string AddressLine, string City, string Department);
+
+public sealed class Order
+{
+    private readonly List<OrderLine> _lines = [];
+
+    private Order() { }
+
+    public Guid Id { get; private set; }
+    public Guid CustomerId { get; private set; }
+
+    // Client-generated key; a retried checkout with the same key returns this order instead of a new one.
+    public string CheckoutKey { get; private set; } = null!;
+
+    // Hash of the checkout request, to reject the same key being reused for a different cart.
+    public byte[] RequestFingerprint { get; private set; } = [];
+
+    public Guid ReservationId { get; private set; }
+    public OrderStatus Status { get; private set; }
+    public Money Subtotal { get; private set; }
+    public Money Discount { get; private set; }
+    public Money Total { get; private set; }
+    public ShippingAddress ShippingAddress { get; private set; } = null!;
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset? UpdatedAt { get; private set; }
+    public IReadOnlyList<OrderLine> Lines => _lines;
+    public byte[] RowVersion { get; private set; } = [];
+
+    public static Order Place(
+        Guid customerId,
+        string checkoutKey,
+        byte[] requestFingerprint,
+        Quote quote,
+        Guid reservationId,
+        ShippingAddress shippingAddress,
+        DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(checkoutKey);
+        ArgumentNullException.ThrowIfNull(requestFingerprint);
+        ArgumentNullException.ThrowIfNull(quote);
+        ArgumentNullException.ThrowIfNull(shippingAddress);
+        if (quote.Lines.Count == 0)
+        {
+            throw new DomainException("An order needs at least one line.");
+        }
+
+        var order = new Order
+        {
+            Id = Guid.CreateVersion7(),
+            CustomerId = customerId,
+            CheckoutKey = checkoutKey,
+            RequestFingerprint = requestFingerprint,
+            ReservationId = reservationId,
+            Status = OrderStatus.PendingPayment,
+            Subtotal = quote.Subtotal,
+            Discount = quote.Discount,
+            Total = quote.Total,
+            ShippingAddress = shippingAddress,
+            CreatedAt = now,
+        };
+
+        order._lines.AddRange(quote.Lines.Select(l =>
+            new OrderLine(order.Id, l.VariantId, l.Sku, l.Name, l.UnitPrice, l.Quantity, l.LineTotal)));
+        return order;
+    }
+
+    public bool Cancel(DateTimeOffset now)
+    {
+        if (Status != OrderStatus.PendingPayment)
+        {
+            return false;
+        }
+
+        Status = OrderStatus.Cancelled;
+        UpdatedAt = now;
+        return true;
+    }
+}
+
+public sealed class OrderLine
+{
+    private OrderLine() { }
+
+    internal OrderLine(Guid orderId, Guid variantId, string sku, string name, Money unitPrice, int quantity, Money lineTotal)
+    {
+        OrderId = orderId;
+        VariantId = variantId;
+        Sku = sku;
+        Name = name;
+        UnitPrice = unitPrice;
+        Quantity = quantity;
+        LineTotal = lineTotal;
+    }
+
+    public Guid OrderId { get; private set; }
+    public Guid VariantId { get; private set; }
+
+    // Snapshot at purchase time; later catalog changes don't rewrite past orders.
+    public string Sku { get; private set; } = null!;
+    public string Name { get; private set; } = null!;
+    public Money UnitPrice { get; private set; }
+    public int Quantity { get; private set; }
+    public Money LineTotal { get; private set; }
+}
