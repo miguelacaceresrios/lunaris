@@ -1,4 +1,3 @@
-using Lunaris.Domain;
 using Lunaris.Domain.Catalog;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -24,6 +23,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Name).HasMaxLength(200);
         builder.Property(p => p.Slug).HasMaxLength(200).IsUnicode(false);
         builder.Property(p => p.Description).HasMaxLength(4000);
+        builder.Property(p => p.ImageUrl).HasMaxLength(500);
         builder.HasIndex(p => p.Slug).IsUnique();
 
         builder.HasOne<Category>().WithMany().HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);
@@ -39,11 +39,14 @@ internal sealed class ProductVariantConfiguration : IEntityTypeConfiguration<Pro
         builder.Property(v => v.Id).ValueGeneratedNever();
         builder.Property(v => v.Sku).HasMaxLength(64).IsUnicode(false);
         builder.Property(v => v.Name).HasMaxLength(200);
-        builder.Property(v => v.Price)
-            .HasConversion(m => m.Cents, cents => new Money(cents))
-            .HasColumnName("PriceCents");
+        builder.Property(v => v.Price).HasColumnName("PriceCents");
+        builder.Ignore(v => v.UnitPrice);
         builder.HasIndex(v => v.Sku).IsUnique();
 
-        builder.ToTable(t => t.HasCheckConstraint("CK_ProductVariants_PriceCents", "[PriceCents] >= 0"));
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_ProductVariants_PriceCents", "[PriceCents] >= 0");
+            t.HasCheckConstraint("CK_ProductVariants_DiscountPercent", "[DiscountPercent] BETWEEN 0 AND 100");
+        });
     }
 }

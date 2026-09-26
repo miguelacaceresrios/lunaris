@@ -8,17 +8,18 @@ namespace Lunaris.Infrastructure;
 
 public static class DependencyInjection
 {
+    // The connection string is resolved when the first DbContext is created, so hosts and tests
+    // can provide it through configuration that is only complete after the container is built.
     public static IServiceCollection AddLunarisInfrastructure(
         this IServiceCollection services,
-        string connectionString,
-        Action<InventoryOptions>? configureInventory = null)
+        Func<IServiceProvider, string> connectionString)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        ArgumentNullException.ThrowIfNull(connectionString);
 
-        services.AddDbContextFactory<LunarisDbContext>(o =>
-            o.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
+        services.AddDbContextFactory<LunarisDbContext>((sp, o) =>
+            o.UseSqlServer(connectionString(sp), sql => sql.EnableRetryOnFailure()));
 
-        services.AddOptions<InventoryOptions>().Configure(o => configureInventory?.Invoke(o));
+        services.AddOptions<InventoryOptions>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<InventoryService>();
         services.AddHostedService<ReservationExpiryWorker>();

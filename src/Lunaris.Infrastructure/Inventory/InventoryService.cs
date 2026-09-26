@@ -17,6 +17,14 @@ public sealed partial class InventoryService(
     private readonly InventoryOptions _options = options.Value;
 
     public Task<ReservationAttempt> ReserveAsync(IReadOnlyCollection<ReservationRequest> lines, CancellationToken ct = default) =>
+        ReserveAsync(lines, onReserved: null, ct);
+
+    // Whatever onReserved adds to the context is saved in the same transaction as the reservation.
+    // It can run more than once if the save is retried.
+    public Task<ReservationAttempt> ReserveAsync(
+        IReadOnlyCollection<ReservationRequest> lines,
+        Action<LunarisDbContext, Reservation>? onReserved,
+        CancellationToken ct = default) =>
         WithConcurrencyRetryAsync(async (db, token) =>
         {
             var stock = await LoadStockAsync(db, lines.Select(l => l.VariantId), token);
@@ -24,6 +32,7 @@ public sealed partial class InventoryService(
             if (attempt.Succeeded)
             {
                 db.Reservations.Add(attempt.Reservation);
+                onReserved?.Invoke(db, attempt.Reservation);
                 await db.SaveChangesAsync(token);
             }
 
