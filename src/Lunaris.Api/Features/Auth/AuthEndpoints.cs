@@ -51,7 +51,7 @@ internal static class AuthEndpoints
         user.SetPasswordHash(hasher.HashPassword(user, request.Password));
         db.Users.Add(user);
 
-        var response = StartSession(user, db, tokens, clock, http);
+        var session = StartSession(user, db, tokens, clock);
         try
         {
             await db.SaveChangesAsync(ct);
@@ -61,7 +61,8 @@ internal static class AuthEndpoints
             return EmailTaken();
         }
 
-        return Results.Created("/api/auth/me", response);
+        SetRefreshCookie(http, session.RefreshToken, session.RefreshExpiresAt);
+        return Results.Created("/api/auth/me", session.Response);
     }
 
     private static async Task<IResult> LoginAsync(
@@ -87,9 +88,11 @@ internal static class AuthEndpoints
             user.SetPasswordHash(hasher.HashPassword(user, request.Password));
         }
 
-        var response = StartSession(user, db, tokens, clock, http);
+        var session = StartSession(user, db, tokens, clock);
         await db.SaveChangesAsync(ct);
-        return Results.Ok(response);
+
+        SetRefreshCookie(http, session.RefreshToken, session.RefreshExpiresAt);
+        return Results.Ok(session.Response);
     }
 
     private static async Task<IResult> RefreshAsync(
@@ -151,16 +154,17 @@ internal static class AuthEndpoints
         return Results.Ok(ToResponse(user));
     }
 
-    private static AuthResponse StartSession(User user, LunarisDbContext db, TokenService tokens, TimeProvider clock, HttpContext http)
+    // The cookie is written by the caller only after the session is saved.
+    private static (AuthResponse Response, string RefreshToken, DateTimeOffset RefreshExpiresAt) StartSession(
+        User user, LunarisDbContext db, TokenService tokens, TimeProvider clock)
     {
         var sessionId = Guid.CreateVersion7();
         var (refreshToken, hash) = TokenService.CreateRefreshToken(sessionId);
         var session = new UserSession(sessionId, user.Id, hash, clock.GetUtcNow(), tokens.RefreshTokenLifetime);
         db.UserSessions.Add(session);
 
-        SetRefreshCookie(http, refreshToken, session.ExpiresAt);
         var (accessToken, expiresAt) = tokens.CreateAccessToken(user, sessionId);
-        return new AuthResponse(accessToken, expiresAt, ToResponse(user));
+        return (new AuthResponse(accessToken, expiresAt, ToResponse(user)), refreshToken, session.ExpiresAt);
     }
 
     // HttpOnly so a script injected into the frontend can't read it; scoped to the auth endpoints.
