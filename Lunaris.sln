@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lunaris.Domain.Tests", "tes
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lunaris.IntegrationTests", "tests\Lunaris.IntegrationTests\Lunaris.IntegrationTests.csproj", "{E9205248-2F53-49EE-8A7F-F3B64225C298}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lunaris.Api", "src\Lunaris.Api\Lunaris.Api.csproj", "{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -71,6 +73,18 @@ Global
 		{E9205248-2F53-49EE-8A7F-F3B64225C298}.Release|x64.Build.0 = Release|Any CPU
 		{E9205248-2F53-49EE-8A7F-F3B64225C298}.Release|x86.ActiveCfg = Release|Any CPU
 		{E9205248-2F53-49EE-8A7F-F3B64225C298}.Release|x86.Build.0 = Release|Any CPU
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}.Debug|x64.Build.0 = Debug|Any CPU
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}.Debug|x86.Build.0 = Debug|Any CPU
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}.Release|x64.ActiveCfg = Release|Any CPU
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}.Release|x64.Build.0 = Release|Any CPU
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}.Release|x86.ActiveCfg = Release|Any CPU
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -80,5 +94,6 @@ Global
 		{5BC5FBB0-3923-48B6-99FE-D9E786438B52} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{33DF2E7D-C18C-41D9-8E40-AA85BD6A4542} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{E9205248-2F53-49EE-8A7F-F3B64225C298} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{B2C5B0FC-89F1-47DA-9542-AC58FEC8C307} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

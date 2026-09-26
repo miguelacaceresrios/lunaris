@@ -1,0 +1,58 @@
+@api = http://localhost:5205/api
+
+### Catalog (send again with If-None-Match to get a 304)
+GET {{api}}/catalog
+
+### Quote an offline cart (anonymous). Replace the variant id with one from the catalog.
+POST {{api}}/cart/quote
+Content-Type: application/json
+
+{
+  "lines": [
+    { "variantId": "00000000-0000-0000-0000-000000000000", "quantity": 2, "knownUnitPriceCents": 4000000 }
+  ]
+}
+
+### Register
+# @name register
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "email": "ana@example.com", "password": "correct-horse-battery" }
+
+### Login
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "ana@example.com", "password": "correct-horse-battery" }
+
+### Me
+GET {{api}}/auth/me
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Checkout (expectedTotalCents must match the quote)
+POST {{api}}/checkout
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+Idempotency-Key: 3f1c2a9e-demo-0001
+
+{
+  "lines": [ { "variantId": "00000000-0000-0000-0000-000000000000", "quantity": 1 } ],
+  "expectedTotalCents": 4500000,
+  "shippingAddress": {
+    "recipientName": "Ana Pérez",
+    "phone": "+57 300 123 4567",
+    "addressLine": "Vereda El Carmen, finca La Esperanza",
+    "city": "Sonsón",
+    "department": "Antioquia"
+  }
+}
+
+### My orders
+GET {{api}}/orders
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Logout (the access token stops working right away)
+POST {{api}}/auth/logout
+Authorization: Bearer {{login.response.body.accessToken}}
