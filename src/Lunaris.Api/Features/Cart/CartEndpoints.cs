@@ -68,7 +68,13 @@ internal static class CartEndpoints
         cart.Replace(request.Lines.Select(l => (l.VariantId, l.Quantity)), clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
 
-        return Results.Ok(ToResponse(await pricer.PriceAsync(ToItems(request), ct)));
+        // Price what was stored (merged and capped), keeping the prices the client says it saw.
+        var knownPrices = request.Lines
+            .Where(l => l.KnownUnitPriceCents is not null)
+            .GroupBy(l => l.VariantId)
+            .ToDictionary(g => g.Key, g => g.First().KnownUnitPriceCents);
+        var items = cart.Lines.Select(l => new CartItem(l.VariantId, l.Quantity, knownPrices.GetValueOrDefault(l.VariantId)));
+        return Results.Ok(ToResponse(await pricer.PriceAsync(items, ct)));
     }
 
     private static IEnumerable<CartItem> ToItems(CartRequest request) =>
