@@ -3,7 +3,6 @@
   import { fade } from 'svelte/transition'
   import CartDrawer from './lib/CartDrawer.svelte'
   import Icon from './lib/Icon.svelte'
-  import WovenBand from './lib/WovenBand.svelte'
   import { itemCount } from './lib/cart'
   import { route } from './lib/router.svelte'
   import { cart, connection, loadCatalog, restoreSession, session } from './lib/state.svelte'
@@ -23,7 +22,7 @@
     void loadCatalog()
     void restoreSession()
 
-    const onScroll = () => (scrolled = window.scrollY > 40)
+    const onScroll = () => (scrolled = window.scrollY > 8)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -35,48 +34,46 @@
   const tab = $derived(
     section === undefined || section === 'p' ? 'shop' : section === 'cart' || section === 'checkout' ? 'cart' : section === 'orders' ? 'orders' : 'account',
   )
-  // On the home page the header floats over the hero photo until the user scrolls.
-  const overlay = $derived(section === undefined && connection.online && !scrolled)
 </script>
 
-<header class="topbar" class:overlay>
+<header class="topbar" class:scrolled>
   <div class="topbar-inner">
     <a class="brand" href="#/" aria-label="Lunaris, inicio">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="16" cy="16" r="16" fill="var(--jungle)" />
-        <path d="M19.5 7a9.5 9.5 0 1 0 5 15.4A8 8 0 0 1 19.5 7z" fill="var(--cream)" />
-        <circle cx="22" cy="11" r="1.6" fill="var(--gold)" />
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 3.5a8.5 8.5 0 1 0 5.5 14.8A7 7 0 0 1 15 3.5z" />
       </svg>
-      <span>Lunaris</span>
+      <span>lunaris</span>
     </a>
-
-    {#if !connection.online}
-      <span class="signal-pill" role="status"><Icon name="signalOff" size={16} /> Sin señal</span>
-    {/if}
 
     <nav class="desktop-nav" aria-label="Principal">
       <a href="#/" class:active={tab === 'shop'}>Tienda</a>
-      <a href="#/orders" class:active={tab === 'orders'}>Mis pedidos</a>
+      <a href="#/orders" class:active={tab === 'orders'}>Pedidos</a>
       <a href={session.user ? '#/account' : '#/login'} class:active={tab === 'account'}>{session.user ? 'Mi cuenta' : 'Entrar'}</a>
-      <a class="cart-pill" href="#/cart" aria-label="Carrito, {count} productos">
-        <Icon name="bag" size={18} />
-        <span>Carrito</span>
+    </nav>
+
+    <div class="topbar-end">
+      {#if !connection.online}
+        <span class="signal-pill" role="status"><Icon name="signalOff" size={15} /> sin señal</span>
+      {/if}
+      <a class="cart-link" href="#/cart" aria-label="Carrito, {count} productos">
+        <Icon name="bag" size={20} />
+        <span class="cart-word">Carrito</span>
         {#key count}{#if count > 0}<span class="count bump">{count}</span>{/if}{/key}
       </a>
-    </nav>
+    </div>
   </div>
 </header>
 
 {#if !connection.online}
   <div class="offline-note">
     <Icon name="cloud" size={18} />
-    <p>Estás sin señal. Puedes ver el catálogo y armar tu carrito: lo guardamos en tu celular y lo sincronizamos cuando vuelvas a conectarte.</p>
+    <p>Estás sin señal. Puedes ver la tienda y armar tu carrito; lo guardamos y se sincroniza cuando vuelvas a conectarte.</p>
   </div>
 {/if}
 
 <main>
   {#key pageKey}
-    <div class="page" in:fade={{ duration: 200 }}>
+    <div class="page" in:fade={{ duration: 220 }}>
       {#if section === undefined}
         <CatalogPage />
       {:else if section === 'p' && param}
@@ -106,17 +103,24 @@
 </main>
 
 <footer class="site-footer">
-  <WovenBand tone="dark" />
   <div class="footer-inner">
-    <div>
-      <p class="footer-brand">Lunaris</p>
-      <p>Artesanías colombianas, pensadas para llegar donde la señal no llega.</p>
+    <div class="footer-cols">
+      <div>
+        <p class="footer-lead">Piezas hechas a mano en Colombia, elegidas con calma y enviadas a donde estés.</p>
+      </div>
+      <nav aria-label="Tienda">
+        <p class="footer-label">Tienda</p>
+        <a href="#/">Todo</a>
+        <a href="#/cart">Carrito</a>
+        <a href="#/orders">Mis pedidos</a>
+      </nav>
+      <nav aria-label="Más">
+        <p class="footer-label">Más</p>
+        <a href={session.user ? '#/account' : '#/login'}>Mi cuenta</a>
+        <a href="#/creditos">Créditos de fotos</a>
+      </nav>
     </div>
-    <nav aria-label="Pie de página">
-      <a href="#/">Tienda</a>
-      <a href="#/orders">Mis pedidos</a>
-      <a href="#/creditos">Créditos de fotos</a>
-    </nav>
+    <p class="footer-word" aria-hidden="true">lunaris</p>
   </div>
 </footer>
 

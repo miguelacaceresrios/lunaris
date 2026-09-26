@@ -1,6 +1,5 @@
 <script lang="ts">
   import Icon from '../lib/Icon.svelte'
-  import ProductImage from '../lib/ProductImage.svelte'
   import { describeError } from '../lib/api'
   import { navigate, route } from '../lib/router.svelte'
   import { login, register } from '../lib/state.svelte'
@@ -30,10 +29,14 @@
 </script>
 
 <section class="auth-card">
-  <div class="auth-banner" aria-hidden="true"><ProductImage name="bienvenida lunaris" size="large" /></div>
+  <div class="auth-banner" aria-hidden="true">
+    <img src="/img/sombrero-vueltiao.webp" alt="" />
+    <img src="/img/mochila-arhuaca.webp" alt="" />
+    <img src="/img/cafe-cerezas.webp" alt="" />
+  </div>
 
   <div class="auth-body">
-    <h1>{mode === 'login' ? 'Qué bueno verte' : 'Crea tu cuenta'}</h1>
+    <h1>{mode === 'login' ? 'Qué bueno verte de nuevo' : 'Crea tu cuenta'}</h1>
     <p class="muted">
       {#if next === '/checkout'}Entra para terminar tu compra. Tu carrito sigue intacto.
       {:else if mode === 'login'}Entra para ver tus pedidos y comprar más rápido.

@@ -1,13 +1,14 @@
 <script lang="ts">
   import Icon from '../lib/Icon.svelte'
   import ProductCard from '../lib/ProductCard.svelte'
-  import Stamp from '../lib/Stamp.svelte'
-  import WovenBand from '../lib/WovenBand.svelte'
   import { categoryOrder, crafts } from '../lib/crafts'
   import { catalog, loadCatalog } from '../lib/state.svelte'
   import type { Product } from '../lib/types'
 
   type Sort = 'featured' | 'priceAsc' | 'priceDesc'
+
+  // Repeating heights for the pinboard grid.
+  const shapes = ['portrait', 'square', 'tall', 'square', 'portrait', 'tall'] as const
 
   let category = $state<string | null>(null)
   let search = $state('')
@@ -15,13 +16,29 @@
   let shop: HTMLElement | undefined = $state()
   let how: HTMLElement | undefined = $state()
 
+  // Columns are filled round-robin (not with CSS columns) so the grid reads left to right,
+  // keeps the "Destacados" order and every column gets its share.
+  let columnCount = $state(2)
+  $effect(() => {
+    const wide = matchMedia('(min-width: 1100px)')
+    const medium = matchMedia('(min-width: 820px)')
+    const update = () => (columnCount = wide.matches ? 4 : medium.matches ? 3 : 2)
+    update()
+    wide.addEventListener('change', update)
+    medium.addEventListener('change', update)
+    return () => {
+      wide.removeEventListener('change', update)
+      medium.removeEventListener('change', update)
+    }
+  })
+
   const categories = $derived(
     [...(catalog.data?.categories ?? [])].sort((a, b) => rank(a.slug) - rank(b.slug)),
   )
   const categoryName = $derived(new Map(categories.map((c) => [c.id, c.name])))
   const categoryRank = $derived(new Map(categories.map((c, i) => [c.id, i])))
 
-  // Categories that actually have products, each shown with its first product's photo.
+  // Categories that actually have products, each shown with its featured product's photo.
   const categoryTiles = $derived(
     categories
       .map((c) => {
@@ -32,7 +49,6 @@
       .filter((c) => catalog.data!.products.some((p) => p.categoryId === c.id)),
   )
 
-  // Three crafts told as a story on the home page, each with its category's photo.
   const stories = $derived(
     categoryTiles
       .filter((c) => crafts[c.slug] && c.cover)
@@ -48,6 +64,12 @@
     return found.sort(compare)
   })
 
+  const columns = $derived(
+    Array.from({ length: columnCount }, (_, c) =>
+      products.map((p, i) => ({ p, i })).filter(({ i }) => i % columnCount === c),
+    ),
+  )
+
   const featuredSlugs = new Set(Object.values(crafts).map((c) => c.featured))
 
   function rank(slug: string) {
@@ -59,7 +81,7 @@
     return Math.min(...p.variants.map((v) => v.unitPriceCents))
   }
 
-  // Featured: by category order, in-stock items before sold-out ones.
+  // Featured: in-stock first, then by category order, with each category's star piece first.
   function compare(a: Product, b: Product) {
     if (sort === 'priceAsc') return fromPrice(a) - fromPrice(b)
     if (sort === 'priceDesc') return fromPrice(b) - fromPrice(a)
@@ -83,31 +105,31 @@
   }
 </script>
 
-<section class="hero bleed">
-  <img class="hero-photo" src="/img/hero-sierra.webp" alt="" fetchpriority="high" />
-  <div class="hero-shade"></div>
-  <div class="hero-content">
-    <p class="eyebrow light">Tienda de artesanías colombianas</p>
-    <h1>Lo hecho a mano,<br /><em>hasta tu vereda.</em></h1>
-    <p class="hero-lead">Sombreros, mochilas, hamacas y café de quienes los hacen. La tienda funciona aunque la señal no llegue.</p>
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">Artesanía colombiana</p>
+    <h1>Lo hecho a mano, <em>hasta tu vereda.</em></h1>
+    <p class="lead">Sombreros, mochilas, hamacas y café de quienes los hacen. Una tienda tranquila que funciona incluso cuando la señal no llega.</p>
     <div class="hero-actions">
-      <button class="button gold" onclick={() => pick(null)}>Ver la tienda <Icon name="arrow" size={18} /></button>
-      <button class="button outline-light" onclick={() => how?.scrollIntoView({ behavior: 'smooth' })}>Cómo funciona</button>
+      <button class="button primary" onclick={() => pick(null)}>Explorar la tienda</button>
+      <button class="link-quiet" onclick={() => how?.scrollIntoView({ behavior: 'smooth' })}>Cómo funciona <Icon name="arrow" size={16} /></button>
     </div>
   </div>
-  <div class="hero-stamp"><Stamp /></div>
+
+  <div class="moodboard" aria-hidden="true">
+    <figure class="mb-a"><img src="/img/hero-sierra.webp" alt="" fetchpriority="high" /></figure>
+    <figure class="mb-b"><img src="/img/sombrero-vueltiao.webp" alt="" /></figure>
+    <figure class="mb-c"><img src="/img/chinchorro-wayuu.webp" alt="" /></figure>
+    <figure class="mb-d"><img src="/img/mola-guna.webp" alt="" /></figure>
+    <p class="mb-note"><em>hecho sin prisa</em><span>Sierra Nevada · La Guajira · Córdoba</span></p>
+  </div>
 </section>
 
-<div class="ticker bleed" aria-hidden="true">
-  <div class="ticker-track">
-    {#each Array(2) as _, i (i)}
-      <span>Funciona sin señal</span><span>✦</span>
-      <span>Precio confirmado antes de pagar</span><span>✦</span>
-      <span>Hecho a mano en Colombia</span><span>✦</span>
-      <span>Tu carrito se guarda en el celular</span><span>✦</span>
-    {/each}
-  </div>
-</div>
+<ul class="values">
+  <li><Icon name="signalOff" size={18} /> Funciona sin señal</li>
+  <li><Icon name="lock" size={18} /> Precio confirmado antes de pagar</li>
+  <li><Icon name="truck" size={18} /> Envíos a todo el país</li>
+</ul>
 
 {#if categoryTiles.length > 0}
   <section class="section">
@@ -115,14 +137,12 @@
       <p class="eyebrow">Explora</p>
       <h2>Por categoría</h2>
     </div>
-    <ul class="category-tiles">
+    <ul class="category-pills">
       {#each categoryTiles as c (c.id)}
         <li>
-          <button class="category-tile" onclick={() => pick(c.id)} aria-pressed={category === c.id}>
-            <span class="arch">
-              {#if c.cover}<img src={c.cover} alt="" loading="lazy" />{/if}
-            </span>
-            <span class="category-name">{c.name}</span>
+          <button class="category-pill" onclick={() => pick(c.id)} aria-pressed={category === c.id}>
+            {#if c.cover}<img src={c.cover} alt="" loading="lazy" />{/if}
+            <span>{c.name}</span>
           </button>
         </li>
       {/each}
@@ -134,23 +154,28 @@
   {#if catalog.failed}
     <div class="empty-state">
       <Icon name="cloud" size={40} />
-      <h2>No pudimos cargar el catálogo</h2>
-      <p class="muted">Revisa tu conexión. Después de abrirlo una vez con señal, queda disponible aunque no la tengas.</p>
+      <h2>No pudimos cargar la tienda</h2>
+      <p class="muted">Revisa tu conexión. Después de abrirla una vez con señal, queda disponible aunque no la tengas.</p>
       <button class="button primary" onclick={() => loadCatalog()}>Intentar de nuevo</button>
     </div>
   {:else if !catalog.data}
-    <ul class="grid" aria-busy="true">
-      {#each Array(8) as _, i (i)}<li class="skeleton card-skeleton"></li>{/each}
-    </ul>
+    <div class="masonry" style="--cols: {columnCount}" aria-busy="true">
+      {#each Array(columnCount) as _, c (c)}
+        <div class="masonry-col">
+          <div class="skeleton card-skeleton shape-{shapes[c % shapes.length]}"></div>
+          <div class="skeleton card-skeleton shape-{shapes[(c + 3) % shapes.length]}"></div>
+        </div>
+      {/each}
+    </div>
   {:else}
     <div class="shop-head">
       <div class="section-title">
         <p class="eyebrow">La tienda</p>
-        <h2>{category ? categoryName.get(category) : 'Todo lo que tenemos'}</h2>
+        <h2>{category ? categoryName.get(category) : 'Todo, con cariño'}</h2>
       </div>
       <label class="search">
         <Icon name="search" size={18} />
-        <input type="search" placeholder="Buscar sombreros, café…" bind:value={search} aria-label="Buscar productos" />
+        <input type="search" placeholder="Buscar" bind:value={search} aria-label="Buscar productos" />
       </label>
     </div>
 
@@ -178,58 +203,59 @@
         <button class="button" onclick={() => (search = '')}>Ver todo</button>
       </div>
     {:else}
-      <ul class="grid">
-        {#each products as p (p.id)}
-          <li><ProductCard product={p} category={categoryName.get(p.categoryId)} /></li>
+      <div class="masonry" style="--cols: {columnCount}">
+        {#each columns as column, c (c)}
+          <div class="masonry-col">
+            {#each column as { p, i } (p.id)}
+              <ProductCard product={p} shape={shapes[(i + c) % shapes.length]} />
+            {/each}
+          </div>
         {/each}
-      </ul>
+      </div>
     {/if}
   {/if}
 </section>
 
 {#if stories.length > 0}
-  <section class="section stories">
+  <section class="section">
     <div class="section-title center-title">
       <p class="eyebrow">El oficio</p>
-      <h2>Cada pieza tiene de dónde venir</h2>
+      <h2>Cada pieza tiene <em>de dónde venir</em></h2>
     </div>
-    {#each stories as s, i (s.id)}
-      <article class="story" class:flip={i % 2 === 1}>
-        <div class="story-photo"><img src={s.cover} alt="" loading="lazy" /></div>
-        <div class="story-text">
-          <p class="eyebrow">{s.craft.region} · {s.craft.material}</p>
+    <div class="stories">
+      {#each stories as s (s.id)}
+        <article class="story">
+          <div class="story-photo"><img src={s.cover} alt="" loading="lazy" /></div>
+          <p class="eyebrow">{s.craft.region}</p>
           <h3>{s.craft.title}</h3>
-          <p>{s.craft.story}</p>
-          <button class="link arrow-link" onclick={() => pick(s.id)}>Ver {s.name.toLowerCase()} <Icon name="arrow" size={18} /></button>
-        </div>
-      </article>
-    {/each}
+          <p class="story-body">{s.craft.story}</p>
+          <button class="link-quiet" onclick={() => pick(s.id)}>Ver {s.name.toLowerCase()} <Icon name="arrow" size={16} /></button>
+        </article>
+      {/each}
+    </div>
   </section>
 {/if}
 
-<section class="how bleed" bind:this={how}>
-  <WovenBand />
-  <div class="how-inner">
-    <div class="section-title">
-      <p class="eyebrow">Cómo funciona</p>
-      <h2>Pensada para donde la señal va y viene</h2>
-    </div>
-    <ol class="how-steps">
-      <li>
-        <span class="how-num">1</span>
-        <h3>Elige sin señal</h3>
-        <p>El catálogo queda guardado en tu celular. Arma tu carrito en la finca, en el bus o donde sea.</p>
-      </li>
-      <li>
-        <span class="how-num">2</span>
-        <h3>Confirmamos antes de cobrar</h3>
-        <p>Cuando vuelvas a tener señal revisamos precios y disponibilidad. Si algo cambió, te lo mostramos primero.</p>
-      </li>
-      <li>
-        <span class="how-num">3</span>
-        <h3>Llega hasta tu vereda</h3>
-        <p>Nos dices cómo llegar, con indicaciones y todo, y el pedido sale hacia allá.</p>
-      </li>
-    </ol>
+<section class="section how" bind:this={how}>
+  <div class="section-title center-title">
+    <p class="eyebrow">Cómo funciona</p>
+    <h2>Pensada para donde <em>la señal va y viene</em></h2>
   </div>
+  <ol class="how-steps">
+    <li>
+      <span class="how-num">01</span>
+      <h3>Elige sin señal</h3>
+      <p>La tienda queda guardada en tu celular. Arma tu carrito en la finca, en el bus o donde estés.</p>
+    </li>
+    <li>
+      <span class="how-num">02</span>
+      <h3>Confirmamos antes de cobrar</h3>
+      <p>Al volver la señal revisamos precios y disponibilidad. Si algo cambió, te lo mostramos primero.</p>
+    </li>
+    <li>
+      <span class="how-num">03</span>
+      <h3>Llega hasta tu vereda</h3>
+      <p>Nos cuentas cómo llegar, con indicaciones y todo, y el pedido sale hacia allá.</p>
+    </li>
+  </ol>
 </section>

@@ -5,7 +5,8 @@
   import { formatCop } from './money'
   import type { Product } from './types'
 
-  let { product, category }: { product: Product; category?: string } = $props()
+  // shape varies the photo height so the masonry grid looks like a pinboard.
+  let { product, shape = 'portrait' }: { product: Product; shape?: 'portrait' | 'square' | 'tall' } = $props()
 
   const inStock = $derived(product.variants.some((v) => v.inStock))
   const lowStock = $derived(inStock && product.variants.filter((v) => v.inStock).every((v) => v.lowStock))
@@ -20,27 +21,28 @@
   }
 </script>
 
-<a class="card" class:sold-out={!inStock} href="#/p/{product.slug}">
+<a class="card shape-{shape}" class:sold-out={!inStock} href="#/p/{product.slug}">
   <div class="card-media">
     <ProductImage name={product.name} url={product.imageUrl} />
     <div class="card-badges">
       {#if !inStock}
-        <span class="badge dark">Agotado</span>
+        <span class="badge">Agotado</span>
       {:else}
-        {#if maxDiscount > 0}<span class="badge sale">−{maxDiscount}%</span>{/if}
-        {#if lowStock}<span class="badge low">Últimas unidades</span>{/if}
+        {#if maxDiscount > 0}<span class="badge">−{maxDiscount}%</span>{/if}
+        {#if lowStock}<span class="badge">Últimas unidades</span>{/if}
       {/if}
     </div>
     {#if quickAdd}
-      <button class="quick-add" onclick={add} aria-label="Agregar {product.name} al carrito"><Icon name="plus" size={20} /></button>
+      <button class="quick-add" onclick={add} aria-label="Agregar {product.name} al carrito">
+        <Icon name="plus" size={16} /><span>Agregar</span>
+      </button>
     {/if}
   </div>
   <div class="card-body">
-    {#if category}<p class="card-category">{category}</p>{/if}
     <h3>{product.name}</h3>
     <p class="card-price">
-      {#if product.variants.length > 1}<span class="from">desde</span>{/if}
-      <strong>{formatCop(cheapest.unitPriceCents)}</strong>
+      {#if product.variants.length > 1}<span class="muted">desde</span>{/if}
+      {formatCop(cheapest.unitPriceCents)}
       {#if cheapest.discountPercent > 0}<s>{formatCop(cheapest.priceCents)}</s>{/if}
     </p>
   </div>

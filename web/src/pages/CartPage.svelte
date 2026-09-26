@@ -26,7 +26,7 @@
 
 {#if cart.lines.length === 0}
   <section class="empty-state">
-    <div class="empty-art" aria-hidden="true"><ProductImage name="carrito vacío" size="thumb" /></div>
+    <div class="empty-art" aria-hidden="true"><Icon name="bag" size={34} /></div>
     <h2>Tu carrito está vacío</h2>
     <p class="muted">Lo que agregues se queda guardado en este celular, aunque cierres la app o te quedes sin señal.</p>
     <a class="button primary" href="#/">Explorar la tienda</a>
