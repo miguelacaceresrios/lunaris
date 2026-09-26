@@ -1,6 +1,6 @@
 using Lunaris.Domain.Inventory;
 
-namespace Lunaris.IntegrationTests;
+namespace Lunaris.IntegrationTests.Inventory;
 
 [Collection(SqlServerTestGroup.Name)]
 public sealed class InventoryLifecycleTests(SqlServerFixture sql)

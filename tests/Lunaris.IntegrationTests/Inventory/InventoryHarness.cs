@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Lunaris.IntegrationTests;
+namespace Lunaris.IntegrationTests.Inventory;
 
 internal sealed class InventoryHarness : IAsyncDisposable
 {
@@ -29,10 +29,12 @@ internal sealed class InventoryHarness : IAsyncDisposable
 
     public static async Task<InventoryHarness> CreateAsync(SqlServerFixture sql)
     {
+        var connectionString = sql.NewDatabaseConnectionString();
         var services = new ServiceCollection()
             .AddLogging()
             .AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero)))
-            .AddLunarisInfrastructure(sql.NewDatabaseConnectionString(), o => o.ReservationTtl = Ttl)
+            .AddLunarisInfrastructure(_ => connectionString)
+            .Configure<InventoryOptions>(o => o.ReservationTtl = Ttl)
             .BuildServiceProvider();
 
         var harness = new InventoryHarness(services);

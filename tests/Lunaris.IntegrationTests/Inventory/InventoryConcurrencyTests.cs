@@ -1,7 +1,7 @@
 using Lunaris.Domain.Inventory;
 using Microsoft.EntityFrameworkCore;
 
-namespace Lunaris.IntegrationTests;
+namespace Lunaris.IntegrationTests.Inventory;
 
 [Collection(SqlServerTestGroup.Name)]
 public sealed class InventoryConcurrencyTests(SqlServerFixture sql)
