@@ -1,10 +1,7 @@
 namespace Lunaris.Domain.Inventory;
 
-/// <summary>
-/// Temporary hold on stock for one checkout. All lines succeed or none do.
-/// State machine: Active -> Committed | Released | Expired; Released/Expired -> Committed
-/// only if the stock is still available (late payment confirmation).
-/// </summary>
+// Active -> Committed | Released | Expired.
+// Released/Expired -> Committed is allowed for late payments if the stock is still there.
 public sealed class Reservation
 {
     private readonly List<ReservationLine> _lines = [];
@@ -17,14 +14,9 @@ public sealed class Reservation
     public DateTimeOffset ExpiresAt { get; private set; }
     public DateTimeOffset? ClosedAt { get; private set; }
     public IReadOnlyList<ReservationLine> Lines => _lines;
-
-    /// <summary>Optimistic concurrency token: commit, release and expiry can race on the same reservation.</summary>
     public byte[] RowVersion { get; private set; } = [];
 
-    /// <param name="requests">Requested lines; repeated variants are merged.</param>
-    /// <param name="stock">Stock rows for the requested variants. Missing variants count as zero available.</param>
-    /// <param name="now">Current time.</param>
-    /// <param name="ttl">How long the stock is held before the reservation can expire.</param>
+    // Variants missing from stock count as 0 available.
     public static ReservationAttempt TryCreate(
         IEnumerable<ReservationRequest> requests,
         IReadOnlyDictionary<Guid, StockItem> stock,
@@ -77,10 +69,8 @@ public sealed class Reservation
 
     public bool IsDue(DateTimeOffset now) => Status == ReservationStatus.Active && now >= ExpiresAt;
 
-    /// <summary>
-    /// Converts the hold into a sale. An Active reservation commits even if its TTL passed but the
-    /// sweeper has not run yet: the units are still held, so there is no oversell risk.
-    /// </summary>
+    // An Active reservation can still be committed after ExpiresAt if the sweep hasn't run:
+    // the units are still held.
     public CommitResult Commit(IReadOnlyDictionary<Guid, StockItem> stock, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(stock);
@@ -120,11 +110,9 @@ public sealed class Reservation
         return CommitResult.Committed;
     }
 
-    /// <summary>Returns the stock. No-op (false) unless the reservation is Active.</summary>
     public bool Release(IReadOnlyDictionary<Guid, StockItem> stock, DateTimeOffset now) =>
         Status == ReservationStatus.Active && ReturnStock(stock, ReservationStatus.Released, now);
 
-    /// <summary>Returns the stock if the TTL elapsed. No-op (false) otherwise.</summary>
     public bool Expire(IReadOnlyDictionary<Guid, StockItem> stock, DateTimeOffset now) =>
         IsDue(now) && ReturnStock(stock, ReservationStatus.Expired, now);
 

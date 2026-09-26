@@ -10,7 +10,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Lunaris.IntegrationTests;
 
-/// <summary>Real DI container + migrated database + controllable clock.</summary>
 internal sealed class InventoryHarness : IAsyncDisposable
 {
     public static readonly TimeSpan Ttl = TimeSpan.FromMinutes(15);
@@ -45,7 +44,6 @@ internal sealed class InventoryHarness : IAsyncDisposable
     public Task<LunarisDbContext> NewDbAsync() =>
         _services.GetRequiredService<IDbContextFactory<LunarisDbContext>>().CreateDbContextAsync();
 
-    /// <summary>Creates one product with a variant per entry, each with that many units on hand.</summary>
     public async Task<Guid[]> SeedVariantsAsync(params int[] onHand)
     {
         await using var db = await NewDbAsync();
@@ -80,7 +78,7 @@ internal sealed class InventoryHarness : IAsyncDisposable
         return attempt.Reservation.Id;
     }
 
-    /// <summary>Runs the calls truly in parallel: all tasks are parked on a gate and released at once.</summary>
+    // All tasks wait on the same gate so they hit the database at the same time.
     public static async Task<T[]> RunConcurrentlyAsync<T>(int count, Func<int, Task<T>> call)
     {
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

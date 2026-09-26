@@ -15,7 +15,7 @@ internal sealed class StockItemConfiguration : IEntityTypeConfiguration<StockIte
 
         builder.HasOne<ProductVariant>().WithOne().HasForeignKey<StockItem>(s => s.VariantId).OnDelete(DeleteBehavior.Cascade);
 
-        // Last line of defense: even a buggy code path cannot persist oversold stock.
+        // Backstop in case some code path bypasses the domain rules.
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("CK_StockItems_OnHand", "[OnHand] >= 0");
@@ -32,7 +32,7 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(16).IsUnicode(false);
         builder.Property(r => r.RowVersion).IsRowVersion();
 
-        // Supports the expiry sweep: only active rows are scanned.
+        // For the expiry sweep.
         builder.HasIndex(r => r.ExpiresAt).HasFilter("[Status] = 'Active'");
 
         builder.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.ReservationId).OnDelete(DeleteBehavior.Cascade);

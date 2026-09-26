@@ -1,6 +1,5 @@
 namespace Lunaris.Domain.Catalog;
 
-/// <summary>The sellable unit (size, color...). Price and stock live at this level.</summary>
 public sealed class ProductVariant
 {
     private ProductVariant() { }

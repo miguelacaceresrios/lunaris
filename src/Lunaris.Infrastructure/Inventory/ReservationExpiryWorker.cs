@@ -4,7 +4,6 @@ using Microsoft.Extensions.Options;
 
 namespace Lunaris.Infrastructure.Inventory;
 
-/// <summary>Periodically returns stock held by checkouts that were never paid.</summary>
 internal sealed partial class ReservationExpiryWorker(
     InventoryService inventory,
     IOptions<InventoryOptions> options,
@@ -31,7 +30,6 @@ internal sealed partial class ReservationExpiryWorker(
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // Keep the worker alive; the next tick retries.
                 LogSweepFailed(ex);
             }
         }

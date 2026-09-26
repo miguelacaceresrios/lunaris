@@ -6,12 +6,8 @@ using Microsoft.Extensions.Options;
 
 namespace Lunaris.Infrastructure.Inventory;
 
-/// <summary>
-/// Persists inventory operations with optimistic concurrency. Each attempt runs on a fresh
-/// DbContext: it reads the rows, applies the domain rules and saves in a single SaveChanges
-/// (one transaction). If another transaction changed a StockItem or Reservation in between,
-/// SQL Server's rowversion check fails, and the whole operation is re-run against fresh data.
-/// </summary>
+// Every operation runs on a new DbContext and is retried from scratch if SaveChanges
+// hits a rowversion conflict.
 public sealed partial class InventoryService(
     IDbContextFactory<LunarisDbContext> dbFactory,
     IOptions<InventoryOptions> options,
@@ -34,7 +30,6 @@ public sealed partial class InventoryService(
             return attempt;
         }, ct);
 
-    /// <summary>Idempotent: committing twice returns <see cref="CommitResult.AlreadyCommitted"/>.</summary>
     public Task<CommitResult> CommitAsync(Guid reservationId, CancellationToken ct = default) =>
         WithConcurrencyRetryAsync(async (db, token) =>
         {
@@ -48,7 +43,6 @@ public sealed partial class InventoryService(
             return result;
         }, ct);
 
-    /// <summary>Returns false if the reservation was no longer active (idempotent).</summary>
     public Task<bool> ReleaseAsync(Guid reservationId, CancellationToken ct = default) =>
         WithConcurrencyRetryAsync(async (db, token) =>
         {
@@ -62,7 +56,6 @@ public sealed partial class InventoryService(
             return released;
         }, ct);
 
-    /// <summary>Expires one batch of due reservations. Returns how many were expired.</summary>
     public async Task<int> ExpireDueAsync(CancellationToken ct = default)
     {
         var now = clock.GetUtcNow();
@@ -80,8 +73,7 @@ public sealed partial class InventoryService(
         var expired = 0;
         foreach (var id in dueIds)
         {
-            // One unit of work per reservation: a conflict on one (e.g. a payment committing it
-            // right now) must not roll back the others.
+            // Separate transaction per reservation so one conflict doesn't block the batch.
             var didExpire = await WithConcurrencyRetryAsync(async (db, token) =>
             {
                 var (reservation, stock) = await LoadReservationAsync(db, id, token);
@@ -103,7 +95,6 @@ public sealed partial class InventoryService(
         return expired;
     }
 
-    /// <summary>Restock or shrinkage. Returns false if it would leave reserved units uncovered.</summary>
     public Task<bool> AdjustOnHandAsync(Guid variantId, int delta, CancellationToken ct = default) =>
         WithConcurrencyRetryAsync(async (db, token) =>
         {
@@ -147,8 +138,6 @@ public sealed partial class InventoryService(
             catch (DbUpdateConcurrencyException) when (attempt < _options.MaxConcurrencyAttempts)
             {
                 LogConcurrencyRetry(attempt);
-
-                // Jitter spreads out competing retries so they do not collide again in lockstep.
 #pragma warning disable CA5394 // Not security-sensitive.
                 var delayMs = Random.Shared.Next(1, 10 * attempt);
 #pragma warning restore CA5394

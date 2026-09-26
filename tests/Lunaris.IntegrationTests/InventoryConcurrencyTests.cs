@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lunaris.IntegrationTests;
 
-/// <summary>Many buyers hitting the same rows at the same time against a real SQL Server.</summary>
 [Collection(SqlServerTestGroup.Name)]
 public sealed class InventoryConcurrencyTests(SqlServerFixture sql)
 {
@@ -48,7 +47,7 @@ public sealed class InventoryConcurrencyTests(SqlServerFixture sql)
         Assert.Equal(sold, stock.Reserved);
         Assert.Equal(onHand, stock.OnHand);
 
-        // Every rejected buyer asked for more than what is left: no unit was lost to a race.
+        // Nobody was rejected while there was still enough stock for them.
         Assert.All(results.Where(r => !r.Attempt.Succeeded), r => Assert.True(r.Quantity > stock.Available));
     }
 
@@ -68,8 +67,7 @@ public sealed class InventoryConcurrencyTests(SqlServerFixture sql)
             var expire = Task.Run(() => h.Inventory.ExpireDueAsync());
             await Task.WhenAll(commit, expire);
 
-            // Whichever wins, the paid order ends committed exactly once: if the sweep expired it
-            // first, the commit re-takes the (still available) units.
+            // Either order must end with the order committed once.
             Assert.Equal(CommitResult.Committed, await commit);
             Assert.Equal(ReservationStatus.Committed, (await h.GetReservationAsync(reservationId)).Status);
             var stock = await h.GetStockAsync(variant);

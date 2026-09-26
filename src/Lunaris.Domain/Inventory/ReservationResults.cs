@@ -29,10 +29,7 @@ public sealed class ReservationAttempt
 public enum CommitResult
 {
     Committed,
-
-    /// <summary>Idempotent replay: the reservation had already been committed.</summary>
     AlreadyCommitted,
-
-    /// <summary>The reservation had expired or been released and the stock was sold meanwhile.</summary>
+    // Late payment and the stock was sold in the meantime.
     StockUnavailable,
 }

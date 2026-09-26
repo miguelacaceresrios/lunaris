@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Lunaris.Infrastructure.Persistence;
 
-/// <summary>Used only by dotnet-ef to build migrations; it never opens a connection.</summary>
+// Only used by dotnet-ef to generate migrations.
 internal sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<LunarisDbContext>
 {
     public LunarisDbContext CreateDbContext(string[] args) =>

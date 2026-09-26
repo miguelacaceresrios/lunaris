@@ -3,11 +3,7 @@ using Lunaris.Domain.Inventory;
 
 namespace Lunaris.Domain.Tests.Inventory;
 
-/// <summary>
-/// Model-based property test: random sequences of reserve/commit/release/expire/adjust are
-/// applied to the real domain objects, and after every step the stock is checked against
-/// the invariants and against a trivially correct model of what it should be.
-/// </summary>
+// Runs random sequences of operations and checks the invariants after each step.
 public sealed class InventoryPropertyTests
 {
     private const int VariantCount = 3;
@@ -121,10 +117,9 @@ public sealed class InventoryPropertyTests
             Assert.True(item.Reserved >= 0, "Reserved must never be negative");
             Assert.True(item.Reserved <= item.OnHand, "Cannot hold more units than exist (oversell)");
 
-            // Conservation: units only leave OnHand through commits, and only enter/leave through adjustments.
+            // OnHand only changes on commit or manual adjustment.
             Assert.Equal(expectedOnHand[variantId], item.OnHand);
 
-            // Reserved is exactly what the active reservations hold, no leaks.
             var heldByActive = reservations
                 .Where(r => r.Status == ReservationStatus.Active)
                 .SelectMany(r => r.Lines)

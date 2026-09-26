@@ -1,9 +1,6 @@
 namespace Lunaris.Domain;
 
-/// <summary>
-/// Amount in Colombian pesos expressed in cents, the unit Wompi expects (amount_in_cents).
-/// Single currency by design; a negative amount cannot be represented.
-/// </summary>
+// COP in cents (Wompi works with amount_in_cents).
 public readonly record struct Money
 {
     public Money(long cents)

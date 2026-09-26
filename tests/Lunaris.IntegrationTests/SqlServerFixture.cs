@@ -3,7 +3,7 @@ using Testcontainers.MsSql;
 
 namespace Lunaris.IntegrationTests;
 
-/// <summary>One SQL Server container for the whole run; every test gets its own database.</summary>
+// One container per test run, one database per test.
 public sealed class SqlServerFixture : IAsyncLifetime
 {
     private readonly MsSqlContainer _container =
