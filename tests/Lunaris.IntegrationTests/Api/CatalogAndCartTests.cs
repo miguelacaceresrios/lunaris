@@ -21,8 +21,9 @@ public sealed class CatalogAndCartTests(SqlServerFixture sql) : ApiTestBase(sql)
         var product = Assert.Single(catalog!.Products);
         Assert.Equal(2, product.Variants.Count);
         var discounted = product.Variants.Single(v => v.Id == variants[0].Id);
-        Assert.Equal((4_500_000, 4_050_000, true), (discounted.PriceCents, discounted.UnitPriceCents, discounted.InStock));
-        Assert.False(product.Variants.Single(v => v.Id == variants[1].Id).InStock);
+        Assert.Equal((4_500_000, 4_050_000, true, true), (discounted.PriceCents, discounted.UnitPriceCents, discounted.InStock, discounted.LowStock));
+        var soldOut = product.Variants.Single(v => v.Id == variants[1].Id);
+        Assert.Equal((false, false), (soldOut.InStock, soldOut.LowStock));
     }
 
     [Fact]
