@@ -6,8 +6,8 @@
   <h1>Créditos de las fotos</h1>
 </div>
 <p class="muted credits-intro">
-  Las fotos de esta tienda de demostración vienen de Wikimedia Commons y se usan bajo sus licencias libres.
-  Gracias a sus autores.
+  Las fotos de esta tienda de demostración vienen de StockSnap.io y están liberadas bajo CC0, así que no
+  exigen atribución. Aun así, gracias a quienes las tomaron.
 </p>
 
 <ul class="credits">
