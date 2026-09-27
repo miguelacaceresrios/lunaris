@@ -36,57 +36,67 @@ internal static class DatabaseSetup
     // Photos live in the web app (/img) and are credited on its "Créditos" page.
     private static void SeedDemoCatalog(LunarisDbContext db)
     {
-        var hats = new Category("Sombreros", "sombreros");
-        var bags = new Category("Mochilas", "mochilas");
-        var hammocks = new Category("Hamacas", "hamacas");
+        var pottery = new Category("Cerámica", "ceramica");
+        var plants = new Category("Plantas", "plantas");
         var textiles = new Category("Textiles", "textiles");
-        var coffee = new Category("Café", "cafe");
-        db.Categories.AddRange(hats, bags, hammocks, textiles, coffee);
+        var bath = new Category("Baño", "bano");
+        db.Categories.AddRange(pottery, plants, textiles, bath);
 
-        var vueltiao = NewProduct(db, hats, "Sombrero vueltiao", "sombrero-vueltiao", "sombrero-vueltiao",
-            "Tejido en caña flecha por artesanos zenúes de Córdoba y Sucre. Entre más vueltas, más fino el trenzado.");
-        AddVariant(db, vueltiao, "SOM-VUE-15", "15 vueltas", 120_000, stock: 6).SetDiscount(10);
-        AddVariant(db, vueltiao, "SOM-VUE-19", "19 vueltas", 180_000, stock: 4);
-        AddVariant(db, vueltiao, "SOM-VUE-21", "21 vueltas", 260_000, stock: 0);
+        var jug = NewProduct(db, pottery, "Jarra de cerámica", "jarra-ceramica", "jarra-ceramica",
+            "Torneada a mano y esmaltada en blanco mate. Sirve para el agua de la mesa o para un ramo corto.");
+        AddVariant(db, jug, "CER-JAR-1", "1 litro", 95_000, stock: 8);
+        AddVariant(db, jug, "CER-JAR-2", "1,5 litros", 125_000, stock: 5);
 
-        var fine = NewProduct(db, hats, "Sombrero vueltiao fino", "sombrero-vueltiao-fino", "sombrero-vueltiao-2",
-            "Pieza de 23 vueltas, trenzado apretado y flexible. Se puede doblar sin que pierda la forma.");
-        AddVariant(db, fine, "SOM-FIN-23", "23 vueltas", 390_000, stock: 2);
+        var bowls = NewProduct(db, pottery, "Bowls de cerámica", "bowls-ceramica", "bowls-ceramica",
+            "Apilables, de borde grueso. Van del horno a la mesa sin cambiar de plato.");
+        AddVariant(db, bowls, "CER-BOW-2", "Set de 2", 78_000, stock: 12);
+        AddVariant(db, bowls, "CER-BOW-4", "Set de 4", 140_000, stock: 6).SetDiscount(10);
 
-        var palm = NewProduct(db, hats, "Sombrero de palma tejido", "sombrero-palma", "mochila-wayuu",
-            "Ala ancha y liviano, para el sol de la costa o del potrero.");
-        AddVariant(db, palm, "SOM-PAL-01", "Talla única", 85_000, stock: 10).SetDiscount(15);
+        var planter = NewProduct(db, pottery, "Maceta de gres", "maceta-gres", "maceta-gres",
+            "Gres sin esmaltar, con agujero y plato. El barro respira, así que la tierra no se encharca.");
+        AddVariant(db, planter, "CER-MAC-M", "Mediana", 68_000, stock: 9);
+        AddVariant(db, planter, "CER-MAC-G", "Grande", 92_000, stock: 2);
 
-        var arhuaca = NewProduct(db, bags, "Mochila arhuaca", "mochila-arhuaca", "mochila-arhuaca",
-            "Tejida en lana de oveja con los colores naturales de la Sierra Nevada. Cada diseño cuenta algo.");
-        AddVariant(db, arhuaca, "MOC-ARH-P", "Pequeña", 180_000, stock: 4);
-        AddVariant(db, arhuaca, "MOC-ARH-M", "Mediana", 250_000, stock: 2);
+        var potSet = NewProduct(db, plants, "Set de macetas pequeñas", "macetas-set", "macetas-set",
+            "Tres materas de escritorio para suculentas o esquejes. Quedan bien juntas o repartidas por la casa.");
+        AddVariant(db, potSet, "PLA-SET-3", "Set de 3", 54_000, stock: 15);
 
-        var chinchorro = NewProduct(db, hammocks, "Chinchorro wayuu", "chinchorro-wayuu", "chinchorro-wayuu",
-            "Tejido a mano en La Guajira, con flecos y cabuyeras reforzadas. Para colgar y no querer levantarse.");
-        AddVariant(db, chinchorro, "HAM-CHI-01", "Doble", 480_000, stock: 3);
+        var vase = NewProduct(db, plants, "Jarrón de vidrio", "jarron-vidrio", "jarron-vidrio",
+            "Vidrio soplado de boca angosta. Aguanta un ramo grande o una sola rama sin verse vacío.");
+        AddVariant(db, vase, "PLA-JAR-P", "Pequeño", 42_000, stock: 11);
+        AddVariant(db, vase, "PLA-JAR-A", "Alto", 58_000, stock: 7);
 
-        var hammock = NewProduct(db, hammocks, "Hamaca de algodón con flecos", "hamaca-algodon", "hamaca-algodon",
-            "Algodón grueso y fresco, lavable. La de todos los corredores de finca.");
-        AddVariant(db, hammock, "HAM-ALG-S", "Sencilla", 180_000, stock: 6);
-        AddVariant(db, hammock, "HAM-ALG-D", "Doble", 240_000, stock: 4).SetDiscount(10);
+        var dried = NewProduct(db, plants, "Ramo de flores secas", "flores-secas", "flores-secas",
+            "Secadas al aire y armadas a mano. Duran años y no hay que acordarse de regarlas.");
+        AddVariant(db, dried, "PLA-RAM-1", "Ramo", 48_000, stock: 3);
 
-        var mola = NewProduct(db, textiles, "Mola guna", "mola-guna", "mola-guna",
-            "Capas de tela cosidas y recortadas a mano. Para enmarcar, cojín o frente de blusa.");
-        AddVariant(db, mola, "TEX-MOL-01", "40 × 30 cm", 95_000, stock: 7);
+        var cushion = NewProduct(db, textiles, "Cojín de lino", "cojin-lino", "cojin-lino",
+            "Lino lavado a la piedra, con relleno de pluma. Llega suave desde el primer día.");
+        AddVariant(db, cushion, "TEX-COJ-45", "45 × 45 cm", 72_000, stock: 10);
+        AddVariant(db, cushion, "TEX-COJ-50", "50 × 50 cm", 85_000, stock: 6).SetDiscount(15);
 
-        var shawl = NewProduct(db, textiles, "Chal bordado a mano", "chal-bordado", "chal-bordado",
-            "Lana liviana con flores bordadas. Abriga en tierra fría sin pesar.");
-        AddVariant(db, shawl, "TEX-CHA-01", "Talla única", 130_000, stock: 5);
+        var sheets = NewProduct(db, textiles, "Juego de sábanas de lino", "sabanas-lino", "sabanas-lino",
+            "Sábana de abajo, sobresábana y dos fundas. Fresco en tierra caliente y abrigado en la fría.");
+        AddVariant(db, sheets, "TEX-SAB-D", "Doble", 320_000, stock: 4);
+        AddVariant(db, sheets, "TEX-SAB-Q", "Queen", 380_000, stock: 3);
+        AddVariant(db, sheets, "TEX-SAB-K", "King", 420_000, stock: 0);
 
-        var sierra = NewProduct(db, coffee, "Café de la Sierra Nevada", "cafe-sierra-nevada", "cafe-sierra",
-            "Café de altura, secado al sol. Notas a panela y cacao. Bolsa de 500 g.");
-        AddVariant(db, sierra, "CAF-SIE-G", "En grano", 42_000, stock: 40);
-        AddVariant(db, sierra, "CAF-SIE-M", "Molido", 42_000, stock: 30);
+        var oliveSoap = NewProduct(db, bath, "Jabón de aceite de oliva", "jabon-oliva", "jabon-oliva",
+            "Curado seis semanas. Espuma suave, sin perfume, para piel sensible.");
+        AddVariant(db, oliveSoap, "BAN-OLI-1", "Barra de 120 g", 18_000, stock: 30);
 
-        var narino = NewProduct(db, coffee, "Café de Nariño, microlote", "cafe-narino", "cafe-cerezas",
-            "Lote pequeño de una sola finca. Acidez brillante y dulce. Bolsa de 250 g. Queda muy poco.");
-        AddVariant(db, narino, "CAF-NAR-01", "En grano", 28_000, stock: 1);
+        var oatSoap = NewProduct(db, bath, "Jabón de avena y miel", "jabon-avena", "jabon-avena",
+            "Avena molida para exfoliar sin raspar, y miel para que no reseque.");
+        AddVariant(db, oatSoap, "BAN-AVE-1", "Barra de 120 g", 18_000, stock: 24);
+        AddVariant(db, oatSoap, "BAN-AVE-3", "Pack de 3", 48_000, stock: 9).SetDiscount(12);
+
+        var charcoalSoap = NewProduct(db, bath, "Jabón de carbón activado", "jabon-carbon", "jabon-carbon",
+            "Carbón vegetal y arcilla. El de la ducha después de un día largo.");
+        AddVariant(db, charcoalSoap, "BAN-CAR-1", "Barra de 120 g", 19_000, stock: 2);
+
+        var salts = NewProduct(db, bath, "Sales de baño", "sales-bano", "sales-bano",
+            "Sal marina con lavanda y romero. Un puñado alcanza para toda la tina.");
+        AddVariant(db, salts, "BAN-SAL-1", "Frasco de 400 g", 36_000, stock: 14);
     }
 
     private static Product NewProduct(LunarisDbContext db, Category category, string name, string slug, string image, string description)
