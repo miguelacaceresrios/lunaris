@@ -106,7 +106,7 @@
   <div class="footer-inner">
     <div class="footer-cols">
       <div>
-        <p class="footer-lead">Piezas hechas a mano en Colombia, elegidas con calma y enviadas a donde estés.</p>
+        <p class="footer-lead">Objetos para la casa, hechos en talleres pequeños de Colombia y enviados a donde estés.</p>
       </div>
       <nav aria-label="Tienda">
         <p class="footer-label">Tienda</p>

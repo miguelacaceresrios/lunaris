@@ -3,7 +3,7 @@
   import ProductCard from '../lib/ProductCard.svelte'
   import ProductImage from '../lib/ProductImage.svelte'
   import { MAX_QUANTITY } from '../lib/cart'
-  import { crafts } from '../lib/crafts'
+  import { stories as categoryStories } from '../lib/categories'
   import { addAndShow } from '../lib/drawer.svelte'
   import { formatCop } from '../lib/money'
   import { catalog } from '../lib/state.svelte'
@@ -12,7 +12,7 @@
 
   const product = $derived(catalog.data?.products.find((p) => p.slug === slug))
   const category = $derived(catalog.data?.categories.find((c) => c.id === product?.categoryId))
-  const craft = $derived(category ? crafts[category.slug] : undefined)
+  const story = $derived(category ? categoryStories[category.slug] : undefined)
   // Same category first, then the rest, so there's always something to suggest.
   const related = $derived.by(() => {
     const others = (catalog.data?.products ?? []).filter((p) => p.id !== product?.id)
@@ -67,7 +67,7 @@
     </div>
 
     <div class="product-info">
-      {#if category}<p class="eyebrow">{category.name}{craft ? ` · ${craft.region}` : ''}</p>{/if}
+      {#if category}<p class="eyebrow">{category.name}{story ? ` · ${story.origin}` : ''}</p>{/if}
       <h1>{product.name}</h1>
       {#if product.description}<p class="lead">{product.description}</p>{/if}
 
@@ -124,22 +124,22 @@
       <ul class="assurances">
         <li><Icon name="lock" size={18} /> <span><strong>Precio confirmado</strong> antes de cobrarte, siempre.</span></li>
         <li><Icon name="signalOff" size={18} /> <span><strong>Sin señal no pasa nada:</strong> tu carrito se queda guardado.</span></li>
-        <li><Icon name="truck" size={18} /> <span><strong>Llega hasta tu vereda:</strong> nos dices cómo llegar.</span></li>
+        <li><Icon name="truck" size={18} /> <span><strong>Llega hasta donde estés:</strong> nos cuentas cómo llegar.</span></li>
       </ul>
 
-      {#if craft}
+      {#if story}
         <div class="details">
           <details open>
             <summary>El oficio <Icon name="plus" size={18} /></summary>
             <div class="craft-facts">
-              <span><small>Origen</small>{craft.region}</span>
-              <span><small>Material</small>{craft.material}</span>
+              <span><small>Origen</small>{story.origin}</span>
+              <span><small>Material</small>{story.material}</span>
             </div>
-            <p>{craft.story}</p>
+            <p>{story.story}</p>
           </details>
           <details>
             <summary>Cuidados <Icon name="plus" size={18} /></summary>
-            <p>{craft.care}</p>
+            <p>{story.care}</p>
           </details>
           <details>
             <summary>Envío <Icon name="plus" size={18} /></summary>
@@ -150,10 +150,10 @@
     </div>
   </article>
 
-  {#if craft}
+  {#if story}
     <section class="craft-quote">
-      <p class="eyebrow">{craft.region}</p>
-      <blockquote>{craft.title}</blockquote>
+      <p class="eyebrow">{story.origin}</p>
+      <blockquote>{story.title}</blockquote>
     </section>
   {/if}
 

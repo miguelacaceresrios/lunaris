@@ -25,7 +25,7 @@ Many customers are in rural areas with 2G/3G or intermittent signal and prepaid 
   - If something changes between that screen and confirming, the API answers 409 with the new cart and the page shows it again.
 - **Retries without duplicate orders.** The idempotency key is derived from cart + address + total and kept in localStorage until the order is confirmed. A timeout followed by a retry reuses the same key.
 - **Refresh tokens are serialized between tabs** with the Web Locks API (see ADR 0003).
-- Product photos are WebP at ~600 px (about 60 KB each), lazy-loaded and cached by the service worker. A product without a photo shows a plain tile with its name instead of a broken image.
+- Product photos are WebP at 900 px (about 20 KB each; 260 KB for the whole demo catalog), lazy-loaded and cached by the service worker. They come from StockSnap under CC0 and all get the same colour grade at build time, so the catalog reads as one brand. A product without a photo shows a plain tile with its name instead of a broken image.
 - **Hash routing** (`#/p/slug`), so every route works from the cache without server rewrites.
 
 ## Alternatives

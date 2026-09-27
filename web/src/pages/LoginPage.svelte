@@ -30,9 +30,9 @@
 
 <section class="auth-card">
   <div class="auth-banner" aria-hidden="true">
-    <img src="/img/sombrero-vueltiao.webp" alt="" />
-    <img src="/img/mochila-arhuaca.webp" alt="" />
-    <img src="/img/cafe-cerezas.webp" alt="" />
+    <img src="/img/jarra-ceramica.webp" alt="" />
+    <img src="/img/cojin-lino.webp" alt="" />
+    <img src="/img/hero-flor.webp" alt="" />
   </div>
 
   <div class="auth-body">

@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '../lib/Icon.svelte'
   import ProductCard from '../lib/ProductCard.svelte'
-  import { categoryOrder, crafts } from '../lib/crafts'
+  import { categoryOrder, stories as categoryStories } from '../lib/categories'
   import { catalog, loadCatalog } from '../lib/state.svelte'
   import type { Product } from '../lib/types'
 
@@ -43,17 +43,17 @@
     categories
       .map((c) => {
         const inCategory = catalog.data!.products.filter((p) => p.categoryId === c.id && p.imageUrl)
-        const cover = inCategory.find((p) => p.slug === crafts[c.slug]?.featured) ?? inCategory[0]
+        const cover = inCategory.find((p) => p.slug === categoryStories[c.slug]?.featured) ?? inCategory[0]
         return { ...c, cover: cover?.imageUrl }
       })
       .filter((c) => catalog.data!.products.some((p) => p.categoryId === c.id)),
   )
 
-  const stories = $derived(
+  const featuredStories = $derived(
     categoryTiles
-      .filter((c) => crafts[c.slug] && c.cover)
+      .filter((c) => categoryStories[c.slug] && c.cover)
       .slice(0, 3)
-      .map((c) => ({ ...c, craft: crafts[c.slug] })),
+      .map((c) => ({ ...c, story: categoryStories[c.slug] })),
   )
 
   const products = $derived.by(() => {
@@ -70,7 +70,7 @@
     ),
   )
 
-  const featuredSlugs = new Set(Object.values(crafts).map((c) => c.featured))
+  const featuredSlugs = new Set(Object.values(categoryStories).map((c) => c.featured))
 
   function rank(slug: string) {
     const i = categoryOrder.indexOf(slug)
@@ -107,9 +107,9 @@
 
 <section class="hero">
   <div class="hero-text">
-    <p class="eyebrow">Artesanía colombiana</p>
-    <h1>Lo hecho a mano, <em>hasta tu vereda.</em></h1>
-    <p class="lead">Sombreros, mochilas, hamacas y café de quienes los hacen. Una tienda tranquila que funciona incluso cuando la señal no llega.</p>
+    <p class="eyebrow">Objetos para la casa</p>
+    <h1>La casa, <em>con calma.</em></h1>
+    <p class="lead">Cerámica, lino y jabones hechos en talleres pequeños de Colombia. Una tienda tranquila que funciona incluso cuando la señal no llega.</p>
     <div class="hero-actions">
       <button class="button primary" onclick={() => pick(null)}>Explorar la tienda</button>
       <button class="link-quiet" onclick={() => how?.scrollIntoView({ behavior: 'smooth' })}>Cómo funciona <Icon name="arrow" size={16} /></button>
@@ -117,11 +117,11 @@
   </div>
 
   <div class="moodboard" aria-hidden="true">
-    <figure class="mb-a"><img src="/img/hero-sierra.webp" alt="" fetchpriority="high" /></figure>
-    <figure class="mb-b"><img src="/img/sombrero-vueltiao.webp" alt="" /></figure>
-    <figure class="mb-c"><img src="/img/chinchorro-wayuu.webp" alt="" /></figure>
-    <figure class="mb-d"><img src="/img/mola-guna.webp" alt="" /></figure>
-    <p class="mb-note"><em>hecho sin prisa</em><span>Sierra Nevada · La Guajira · Córdoba</span></p>
+    <figure class="mb-a"><img src="/img/hero-sala.webp" alt="" fetchpriority="high" /></figure>
+    <figure class="mb-b"><img src="/img/jarra-ceramica.webp" alt="" /></figure>
+    <figure class="mb-c"><img src="/img/cojin-lino.webp" alt="" /></figure>
+    <figure class="mb-d"><img src="/img/hero-flores.webp" alt="" /></figure>
+    <p class="mb-note"><em>hecho sin prisa</em><span>Ráquira · Medellín · Bogotá</span></p>
   </div>
 </section>
 
@@ -171,7 +171,7 @@
     <div class="shop-head">
       <div class="section-title">
         <p class="eyebrow">La tienda</p>
-        <h2>{category ? categoryName.get(category) : 'Todo, con cariño'}</h2>
+        <h2>{category ? categoryName.get(category) : 'Todo lo que tenemos'}</h2>
       </div>
       <label class="search">
         <Icon name="search" size={18} />
@@ -216,20 +216,20 @@
   {/if}
 </section>
 
-{#if stories.length > 0}
+{#if featuredStories.length > 0}
   <section class="section">
     <div class="section-title center-title">
       <p class="eyebrow">El oficio</p>
       <h2>Cada pieza tiene <em>de dónde venir</em></h2>
     </div>
     <div class="stories">
-      {#each stories as s (s.id)}
+      {#each featuredStories as c (c.id)}
         <article class="story">
-          <div class="story-photo"><img src={s.cover} alt="" loading="lazy" /></div>
-          <p class="eyebrow">{s.craft.region}</p>
-          <h3>{s.craft.title}</h3>
-          <p class="story-body">{s.craft.story}</p>
-          <button class="link-quiet" onclick={() => pick(s.id)}>Ver {s.name.toLowerCase()} <Icon name="arrow" size={16} /></button>
+          <div class="story-photo"><img src={c.cover} alt="" loading="lazy" /></div>
+          <p class="eyebrow">{c.story.origin}</p>
+          <h3>{c.story.title}</h3>
+          <p class="story-body">{c.story.story}</p>
+          <button class="link-quiet" onclick={() => pick(c.id)}>Ver {c.name.toLowerCase()} <Icon name="arrow" size={16} /></button>
         </article>
       {/each}
     </div>
@@ -245,7 +245,7 @@
     <li>
       <span class="how-num">01</span>
       <h3>Elige sin señal</h3>
-      <p>La tienda queda guardada en tu celular. Arma tu carrito en la finca, en el bus o donde estés.</p>
+      <p>La tienda queda guardada en tu celular. Arma tu carrito donde estés, con señal o sin ella.</p>
     </li>
     <li>
       <span class="how-num">02</span>
