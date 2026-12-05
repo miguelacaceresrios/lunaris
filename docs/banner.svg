@@ -7,8 +7,8 @@
   <rect x="1078" y="212" width="162" height="128" rx="64" fill="#7d8b6f" opacity="0.28"/>
   <path d="M1004 118a66 66 0 1 0 36 106 56 56 0 0 1-36-106z" fill="#1e1c19"/>
   <!-- marca y título -->
-  <path d="M110 84a24 24 0 1 0 13 39 20 20 0 0 1-13-39z" fill="#1e1c19"/>
-  <text x="144" y="112" font-family="'Instrument Serif','Iowan Old Style','Palatino Linotype',Georgia,serif" font-size="22" letter-spacing="4.4" fill="#4b4640">TIENDA WEB · ESTADÍSTICAS DE VENTAS</text>
+  <path d="M110 62a24 24 0 1 0 13 39 20 20 0 0 1-13-39z" fill="#1e1c19"/>
+  <text x="144" y="92" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="17" letter-spacing="3.4" fill="#4b4640">TIENDA WEB · ESTADÍSTICAS DE VENTAS</text>
   <text x="92" y="250" font-family="'Instrument Serif','Iowan Old Style','Palatino Linotype',Georgia,serif" font-size="150" letter-spacing="-3" fill="#1e1c19">lunaris</text>
   <text x="96" y="304" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="22" fill="#4b4640">Ventas, consejos y mejores parámetros para vender más.</text>
 </svg>
