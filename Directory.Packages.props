@@ -13,5 +13,9 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageVersion Include="CsCheck" Version="4.9.1" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.15.0" />
+
+    <!-- Transitive: the versions SqlClient asks for have known vulnerabilities. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.12" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.12" />
   </ItemGroup>
 </Project>
