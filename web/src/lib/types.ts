@@ -53,7 +53,7 @@ export type ShippingAddress = {
   department: string
 }
 
-export type OrderStatus = 'pendingPayment' | 'paid' | 'shipped' | 'cancelled' | 'expired'
+export type OrderStatus = 'pendingPayment' | 'paid' | 'shipped' | 'delivered' | 'cancelled' | 'expired'
 
 export type Order = {
   id: string
@@ -65,6 +65,7 @@ export type Order = {
   createdAt: string
   refundPending: boolean
   trackingCode?: string
+  cancellationReason?: string
   lines: { variantId: string; sku: string; name: string; quantity: number; unitPriceCents: number; lineTotalCents: number }[]
 }
 

@@ -12,6 +12,7 @@ Tienda en línea completa: catálogo, carrito, pedidos y pagos con Wompi. API en
 - **No cobra ni crea pedidos dos veces.** El checkout exige una clave de idempotencia, así que un reintento por mala señal devuelve el mismo pedido.
 - **El precio lo pone el servidor.** El cliente confirma un total; si cambió, la API responde 409 y muestra la diferencia antes de cobrar.
 - **Ningún pago se pierde.** Solo el evento firmado de Wompi marca un pedido como pagado. Si el dinero llega tarde, repetido o por otro valor, queda registrado como reembolso pendiente con su motivo.
+- **Cancelar un pedido pagado no pierde la plata.** En un solo paso se cancela, el pago pasa a reembolsos y el producto vuelve a la venta, salvo que esté dañado. El cliente ve el motivo.
 - **Se administra sin tocar código.** Pedidos por enviar con su guía, reembolsos pendientes, productos, precios y existencias.
 - **Sesiones que sí se cierran.** Token de acceso de 10 minutos, refresh rotativo en cookie `HttpOnly` y detección de reúso.
 
@@ -29,6 +30,7 @@ Cada una está escrita con sus alternativas y sus costos:
 4. [Frontend y modo sin conexión](docs/adr/0004-frontend-and-offline.md)
 5. [Pagos](docs/adr/0005-payments.md)
 6. [Administración](docs/adr/0006-administration.md)
+7. [Entrega y cancelación de pedidos pagados](docs/adr/0007-delivery-and-cancellation.md)
 
 ## Estructura
 
@@ -93,13 +95,13 @@ dotnet test                   # la integración levanta SQL Server con Testconta
 cd web && npm test
 ```
 
-El CI además hace una compra completa en un navegador con la web, la API y SQL Server reales: registro, pago, envío y guía. Solo Wompi lo representa la prueba.
+El CI además hace una compra completa en un navegador con la web, la API y SQL Server reales: registro, pago, envío, entrega y la cancelación de un pedido ya pagado. Solo Wompi lo representa la prueba.
 
 ## Lo que falta
 
 - Subir fotos: por ahora se escribe la dirección de la imagen.
 - Reembolsos automáticos: el dinero se devuelve en el panel de Wompi y aquí se registra.
-- Cancelar un pedido ya pagado y marcarlo como entregado.
+- Devoluciones después del envío y cancelar solo una parte del pedido.
 
 Las fotos son CC0 y están acreditadas en la página de créditos de la tienda.
 

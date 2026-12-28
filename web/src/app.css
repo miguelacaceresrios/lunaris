@@ -601,7 +601,7 @@ ul.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-
 
 .admin-form { display: grid; gap: 16px; align-items: end; }
 .admin-form .button { justify-self: start; }
-.admin-form .check { display: flex; align-items: center; gap: 10px; min-height: 50px; }
+.admin-form .check, .order-actions .check { display: flex; align-items: center; gap: 10px; min-height: 50px; }
 .variant-row { margin-top: 16px; }
 .variant-row header { justify-content: space-between; flex-wrap: wrap; }
 .stock-form { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -622,7 +622,7 @@ ul.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-
 .order-side { display: grid; justify-items: end; gap: 6px; }
 .status { font-family: var(--serif); font-style: italic; font-size: 1.15rem; white-space: nowrap; color: var(--ink-soft); }
 .status.pendingPayment { color: var(--warn-ink); }
-.status.paid, .status.shipped { color: var(--ok-ink); }
+.status.paid, .status.shipped, .status.delivered { color: var(--ok-ink); }
 .status.cancelled, .status.expired { color: var(--muted); }
 
 .order-notices { display: grid; gap: 10px; margin: 20px 0; }
@@ -638,7 +638,7 @@ ul.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-
 .check-circle { display: grid; place-items: center; flex: none; width: 58px; height: 58px; border-radius: 50%; background: var(--ink); color: var(--bg); animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
 @keyframes pop { from { transform: scale(0.4); opacity: 0; } }
 
-.progress { list-style: none; margin: 24px 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); font-size: 0.82rem; color: var(--muted); text-align: center; }
+.progress { list-style: none; margin: 24px 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); font-size: 0.82rem; color: var(--muted); text-align: center; }
 .progress li { position: relative; display: grid; justify-items: center; gap: 8px; }
 .progress li::before { content: ''; position: absolute; top: 15px; left: -50%; right: 50%; height: 1px; background: var(--line); z-index: -1; }
 .progress li:first-child::before { display: none; }

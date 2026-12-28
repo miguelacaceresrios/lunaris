@@ -3,6 +3,7 @@ using Lunaris.Api.Common;
 using Lunaris.Api.Features.Orders;
 using Lunaris.Domain.Ordering;
 using Lunaris.Domain.Payments;
+using Lunaris.Infrastructure.Payments;
 using Lunaris.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,11 +20,14 @@ public sealed record AdminPaymentResponse(
     DateTimeOffset ReceivedAt, DateTimeOffset? RefundedAt);
 
 public sealed record AdminOrderResponse(
-    OrderResponse Order, string CustomerEmail, DateTimeOffset? ShippedAt, IReadOnlyList<AdminPaymentResponse> Payments);
+    OrderResponse Order, string CustomerEmail, DateTimeOffset? ShippedAt, DateTimeOffset? DeliveredAt, IReadOnlyList<AdminPaymentResponse> Payments);
 
 public sealed record AdminRefundResponse(AdminPaymentResponse Payment, string CustomerEmail);
 
 public sealed record ShipOrderRequest([MaxLength(80)] string? TrackingCode);
+
+// The customer reads the reason, so it can't be blank.
+public sealed record CancelOrderRequest([Required, StringLength(200, MinimumLength = 5)] string Reason, bool ReturnToStock = true);
 
 internal static class AdminOrders
 {
@@ -34,6 +38,8 @@ internal static class AdminOrders
         admin.MapGet("/orders", ListAsync);
         admin.MapGet("/orders/{id:guid}", GetAsync);
         admin.MapPost("/orders/{id:guid}/ship", ShipAsync);
+        admin.MapPost("/orders/{id:guid}/deliver", DeliverAsync);
+        admin.MapPost("/orders/{id:guid}/cancel", CancelAsync);
         admin.MapGet("/refunds", ListRefundsAsync);
         admin.MapPost("/payments/{id:guid}/refunded", MarkRefundedAsync);
     }
@@ -99,6 +105,37 @@ internal static class AdminOrders
         return Results.Ok(await ToResponseAsync(db, order, ct));
     }
 
+    private static async Task<IResult> DeliverAsync(Guid id, LunarisDbContext db, TimeProvider clock, CancellationToken ct)
+    {
+        var order = await db.Orders.Include(o => o.Lines).SingleOrDefaultAsync(o => o.Id == id, ct);
+        if (order is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (!order.MarkDelivered(clock.GetUtcNow()))
+        {
+            return AdminEndpoints.Conflict("Only shipped orders can be delivered.");
+        }
+
+        await db.SaveChangesAsync(ct);
+        return Results.Ok(await ToResponseAsync(db, order, ct));
+    }
+
+    private static async Task<IResult> CancelAsync(
+        Guid id, CancelOrderRequest request, LunarisDbContext db, PaymentService payments, CancellationToken ct)
+    {
+        switch (await payments.CancelPaidAsync(id, request.Reason, request.ReturnToStock, ct))
+        {
+            case null:
+                return Results.NotFound();
+            case false:
+                return AdminEndpoints.Conflict("Only paid orders that haven't been shipped can be cancelled.");
+            default:
+                return await GetAsync(id, db, ct);
+        }
+    }
+
     // Oldest first: whoever has waited longest for their money goes on top.
     private static async Task<IResult> ListRefundsAsync(LunarisDbContext db, CancellationToken ct)
     {
@@ -138,7 +175,7 @@ internal static class AdminOrders
         var payments = await db.Payments.AsNoTracking().Where(p => p.OrderId == order.Id).OrderBy(p => p.ReceivedAt).ToListAsync(ct);
         var refundPending = payments.Exists(p => p.Outcome == PaymentOutcome.RefundPending);
         return new AdminOrderResponse(
-            OrderEndpoints.ToResponse(order, refundPending), email, order.ShippedAt, payments.ConvertAll(ToResponse));
+            OrderEndpoints.ToResponse(order, refundPending), email, order.ShippedAt, order.DeliveredAt, payments.ConvertAll(ToResponse));
     }
 
     private static AdminPaymentResponse ToResponse(Payment p) => new(

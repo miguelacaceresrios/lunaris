@@ -26,4 +26,4 @@ The catalog could only be loaded from code, paid orders had no next step, and re
 
 - Two admins editing the same product at once: the last one wins.
 - Photos are addresses, not uploads. Uploading needs storage that this project doesn't have yet.
-- A paid order can't be cancelled from the admin pages, and there is no "delivered" status.
+- Delivery and cancelling paid orders are covered in [ADR 0007](0007-delivery-and-cancellation.md).

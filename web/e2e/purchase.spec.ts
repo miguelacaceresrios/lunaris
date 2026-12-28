@@ -114,4 +114,37 @@ test('a customer buys, an admin ships and the customer sees the tracking code', 
   await customer.reload()
   await expect(customer.locator('.status')).toHaveText('Enviado')
   await expect(customer.getByText(`GUIA-${run}`)).toBeVisible()
+
+  await test.step('the admin marks it as delivered', async () => {
+    await admin.getByRole('button', { name: 'Marcar como entregado' }).click()
+    await expect(admin.locator('.status')).toHaveText('Entregado')
+    await customer.reload()
+    await expect(customer.locator('.status')).toHaveText('Entregado')
+  })
+
+  await test.step('the customer buys the last unit and the shop cannot fulfil it', async () => {
+    await customer.goto(`/#/p/vela-${run}`)
+    await customer.getByRole('button', { name: 'Agregar al carrito' }).click()
+    await customer.getByRole('link', { name: 'Finalizar compra' }).click()
+    await customer.getByLabel('Nombre de quien recibe').fill('Ana Torres')
+    await customer.getByLabel('Celular').fill('300 123 4567')
+    await customer.getByLabel('Dirección o indicaciones').fill('Vereda El Alto, finca 3')
+    await customer.getByLabel('Municipio').fill('Sonsón')
+    await customer.getByLabel('Departamento').fill('Antioquia')
+    await customer.getByRole('button', { name: 'Confirmar pedido' }).click()
+    await customer.getByRole('button', { name: /^Pagar.*36\.000/ }).click()
+    await expect(customer.locator('.status')).toHaveText('Pagado', { timeout: 30_000 })
+
+    const orderId = /orders\/([0-9a-f-]+)/.exec(customer.url())![1]
+    await admin.goto(`/#/admin/orders/${orderId}`)
+    await admin.getByRole('button', { name: 'No puedo cumplir este pedido' }).click()
+    await admin.getByLabel('Motivo').fill('La vela llegó rota')
+    await admin.getByLabel('Volver a poner los productos a la venta').uncheck()
+    await admin.getByRole('button', { name: 'Cancelar pedido pagado' }).click()
+    await expect(admin.locator('.status')).toHaveText('Cancelado')
+    await expect(admin.getByText('Por devolver')).toBeVisible()
+
+    await customer.reload()
+    await expect(customer.getByText(/La vela llegó rota.*Te vamos a devolver el dinero/s)).toBeVisible()
+  })
 })

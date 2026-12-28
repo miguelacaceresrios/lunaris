@@ -7,6 +7,7 @@ public enum OrderStatus
     PendingPayment,
     Paid,
     Shipped,
+    Delivered,
     Cancelled,
     Expired,
 }
@@ -38,6 +39,10 @@ public sealed class Order
     public DateTimeOffset? UpdatedAt { get; private set; }
     public DateTimeOffset? ShippedAt { get; private set; }
     public string? TrackingCode { get; private set; }
+    public DateTimeOffset? DeliveredAt { get; private set; }
+
+    // Only for paid orders the shop couldn't fulfil; the customer reads it.
+    public string? CancellationReason { get; private set; }
     public IReadOnlyList<OrderLine> Lines => _lines;
     public byte[] RowVersion { get; private set; } = [];
 
@@ -98,6 +103,30 @@ public sealed class Order
 
         ShippedAt = now;
         TrackingCode = string.IsNullOrWhiteSpace(trackingCode) ? null : trackingCode.Trim();
+        return true;
+    }
+
+    public bool MarkDelivered(DateTimeOffset now)
+    {
+        if (!Change(Status == OrderStatus.Shipped, OrderStatus.Delivered, now))
+        {
+            return false;
+        }
+
+        DeliveredAt = now;
+        return true;
+    }
+
+    // Separate from Cancel: here there is money to give back, so it can't happen by accident.
+    public bool CancelPaid(string reason, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (!Change(Status == OrderStatus.Paid, OrderStatus.Cancelled, now))
+        {
+            return false;
+        }
+
+        CancellationReason = reason.Trim();
         return true;
     }
 

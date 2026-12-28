@@ -60,6 +60,39 @@ public sealed class OrderStatusTests
         Assert.Equal("GUIA-1", order.TrackingCode);
     }
 
+    [Fact]
+    public void Only_a_shipped_order_can_be_delivered_and_that_is_final()
+    {
+        var order = NewOrder();
+        order.MarkPaid(Now);
+        Assert.False(order.MarkDelivered(Now));
+
+        order.MarkShipped(null, Now);
+        Assert.True(order.MarkDelivered(Now));
+        Assert.Equal((OrderStatus.Delivered, Now), (order.Status, order.DeliveredAt));
+
+        Assert.False(order.MarkDelivered(Now));
+        Assert.False(order.MarkPaid(Now));
+        Assert.False(order.CancelPaid("Too late", Now));
+    }
+
+    [Fact]
+    public void A_paid_order_is_cancelled_with_a_reason_until_it_ships()
+    {
+        Assert.False(NewOrder().CancelPaid("Not paid yet", Now));
+
+        var order = NewOrder();
+        order.MarkPaid(Now);
+        Assert.Throws<ArgumentException>(() => order.CancelPaid("  ", Now));
+        Assert.True(order.CancelPaid(" Se rompió ", Now));
+        Assert.Equal((OrderStatus.Cancelled, "Se rompió"), (order.Status, order.CancellationReason));
+
+        var shipped = NewOrder();
+        shipped.MarkPaid(Now);
+        shipped.MarkShipped(null, Now);
+        Assert.False(shipped.CancelPaid("Too late", Now));
+    }
+
     private static Order NewOrder() => Order.Place(
         Guid.NewGuid(), "checkout-key", new byte[32],
         PriceCalculator.Quote([new PricingItem(Guid.NewGuid(), "SKU", "Item", Money.FromPesos(10_000), 0, 1)]),

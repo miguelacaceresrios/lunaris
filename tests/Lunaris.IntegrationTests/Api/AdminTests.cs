@@ -25,7 +25,7 @@ public sealed class AdminTests(SqlServerFixture sql) : OrderTestBase(sql)
 
         string[] writes =
         [
-            $"orders/{Guid.NewGuid()}/ship", $"payments/{Guid.NewGuid()}/refunded", "categories", "products",
+            $"orders/{Guid.NewGuid()}/ship", $"orders/{Guid.NewGuid()}/deliver", $"orders/{Guid.NewGuid()}/cancel", $"payments/{Guid.NewGuid()}/refunded", "categories", "products",
             $"products/{Guid.NewGuid()}/variants", $"variants/{Guid.NewGuid()}/stock",
         ];
         foreach (var path in writes)
@@ -95,6 +95,78 @@ public sealed class AdminTests(SqlServerFixture sql) : OrderTestBase(sql)
         // A repeated event doesn't bring the refund back.
         await NotifyAsync(order.Id, "tx-2");
         Assert.Equal(2, (await GetPaymentsAsync(order.Id)).Count);
+    }
+
+    [Fact]
+    public async Task Shipped_order_is_delivered_once()
+    {
+        var (admin, _) = await NewAdminAsync();
+        var (client, order, variantId) = await PlaceOrderAsync(stock: 3);
+        await NotifyAsync(order.Id, "tx-1");
+        Assert.Equal(HttpStatusCode.Conflict, (await DeliverAsync()).StatusCode);
+
+        await ShipAsync(admin, order.Id, null);
+        Assert.Equal(HttpStatusCode.OK, (await DeliverAsync()).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await DeliverAsync()).StatusCode);
+        Assert.Equal(OrderStatus.Delivered, (await GetOrderAsync(client, order.Id)).Status);
+
+        // Paying again for a delivered order is still money to give back.
+        await NotifyAsync(order.Id, "tx-2");
+        Assert.Equal(OrderStatus.Delivered, (await GetOrderAsync(client, order.Id)).Status);
+        Assert.True((await GetOrderAsync(client, order.Id)).RefundPending);
+        Assert.Equal(2, (await GetStockAsync(variantId)).OnHand);
+
+        Task<HttpResponseMessage> DeliverAsync() => admin.PostAsync($"/api/admin/orders/{order.Id}/deliver", null);
+    }
+
+    [Theory]
+    [InlineData(true, 3)]
+    [InlineData(false, 2)]
+    public async Task Cancelling_a_paid_order_leaves_a_refund_and_decides_about_the_stock(bool returnToStock, int expectedOnHand)
+    {
+        var (admin, _) = await NewAdminAsync();
+        var (client, order, variantId) = await PlaceOrderAsync(stock: 3);
+        Assert.Equal(HttpStatusCode.Conflict, (await CancelAsync(admin, order.Id, returnToStock)).StatusCode);
+        await NotifyAsync(order.Id, "tx-1");
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await admin.PostAsJsonAsync($"/api/admin/orders/{order.Id}/cancel", new { reason = " " })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await CancelAsync(admin, order.Id, returnToStock)).StatusCode);
+
+        var cancelled = await GetOrderAsync(client, order.Id);
+        Assert.Equal((OrderStatus.Cancelled, true, "Llegó roto del proveedor"), (cancelled.Status, cancelled.RefundPending, cancelled.CancellationReason));
+        var stock = await GetStockAsync(variantId);
+        Assert.Equal((expectedOnHand, 0), (stock.OnHand, stock.Reserved));
+
+        // The provider repeats the event: the money stays marked for refund and the order stays cancelled.
+        await NotifyAsync(order.Id, "tx-1");
+        var payment = Assert.Single(await GetPaymentsAsync(order.Id));
+        Assert.Equal((PaymentOutcome.RefundPending, RefundReason.CancelledByShop), (payment.Outcome, payment.RefundReason));
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/admin/payments/{payment.Id}/refunded", null)).StatusCode);
+        Assert.False((await GetOrderAsync(client, order.Id)).RefundPending);
+        Assert.Equal(HttpStatusCode.NotFound, (await CancelAsync(admin, Guid.NewGuid(), returnToStock)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Shipping_and_cancelling_at_once_never_does_both()
+    {
+        var (admin, _) = await NewAdminAsync();
+        for (var round = 0; round < 5; round++)
+        {
+            var (client, order, variantId) = await PlaceOrderAsync(stock: 1);
+            await NotifyAsync(order.Id, $"tx-{round}");
+
+            var attempts = await Task.WhenAll(
+                Enumerable.Range(0, 6).Select(i => i % 2 == 0 ? ShipAsync(admin, order.Id, null) : CancelAsync(admin, order.Id, true)));
+
+            Assert.Single(attempts, r => r.StatusCode == HttpStatusCode.OK);
+            Assert.All(attempts.Where(r => r.StatusCode != HttpStatusCode.OK), r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
+            var wasShipped = (await GetOrderAsync(client, order.Id)).Status == OrderStatus.Shipped;
+            Assert.Equal(wasShipped ? 0 : 1, (await GetStockAsync(variantId)).OnHand);
+            var payment = Assert.Single(await GetPaymentsAsync(order.Id));
+            Assert.Equal(wasShipped ? PaymentOutcome.Applied : PaymentOutcome.RefundPending, payment.Outcome);
+        }
     }
 
     [Fact]
@@ -209,6 +281,9 @@ public sealed class AdminTests(SqlServerFixture sql) : OrderTestBase(sql)
 
     private static Task<HttpResponseMessage> ShipAsync(HttpClient admin, Guid orderId, string? trackingCode) =>
         admin.PostAsJsonAsync($"/api/admin/orders/{orderId}/ship", new ShipOrderRequest(trackingCode));
+
+    private static Task<HttpResponseMessage> CancelAsync(HttpClient admin, Guid orderId, bool returnToStock) =>
+        admin.PostAsJsonAsync($"/api/admin/orders/{orderId}/cancel", new CancelOrderRequest("Llegó roto del proveedor", returnToStock));
 
     private static async Task<AdminOrderPage> ListAsync(HttpClient admin, string query) =>
         (await admin.GetFromJsonAsync<AdminOrderPage>($"/api/admin/orders{query}", Json))!;

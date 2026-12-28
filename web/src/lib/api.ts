@@ -98,6 +98,8 @@ const messages: Record<string, string> = {
   'Session expired. Log in again.': 'Tu sesión terminó. Entra de nuevo.',
   'This order can no longer be paid.': 'Este pedido ya no se puede pagar.',
   'Only paid orders can be shipped.': 'Solo se pueden enviar pedidos pagados.',
+  'Only shipped orders can be delivered.': 'Solo se pueden entregar pedidos enviados.',
+  "Only paid orders that haven't been shipped can be cancelled.": 'Solo se pueden cancelar pedidos pagados que no se han enviado.',
   'This payment has no pending refund.': 'Ese reembolso ya estaba registrado.',
   'There is already a category with that name.': 'Ya hay una categoría con ese nombre.',
   'There is already a product with that name.': 'Ya hay un producto con ese nombre.',

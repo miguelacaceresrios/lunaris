@@ -14,7 +14,7 @@ export type AdminOrderSummary = {
 
 export type AdminOrderPage = { orders: AdminOrderSummary[]; page: number; pageCount: number; toShip: number; refundsPending: number }
 
-export type RefundReason = 'orderCancelled' | 'alreadyPaid' | 'stockUnavailable' | 'amountMismatch'
+export type RefundReason = 'orderCancelled' | 'alreadyPaid' | 'stockUnavailable' | 'amountMismatch' | 'cancelledByShop'
 
 export type AdminPayment = {
   id: string
@@ -27,7 +27,7 @@ export type AdminPayment = {
   refundedAt?: string
 }
 
-export type AdminOrder = { order: Order; customerEmail: string; shippedAt?: string; payments: AdminPayment[] }
+export type AdminOrder = { order: Order; customerEmail: string; shippedAt?: string; deliveredAt?: string; payments: AdminPayment[] }
 
 export type AdminRefund = { payment: AdminPayment; customerEmail: string }
 
@@ -60,4 +60,5 @@ export const refundReasonLabel: Record<RefundReason, string> = {
   alreadyPaid: 'El pedido ya estaba pagado',
   stockUnavailable: 'Se agotó antes de que llegara el pago',
   amountMismatch: 'El valor no coincide con el total',
+  cancelledByShop: 'Cancelaste el pedido después del pago',
 }

@@ -2,6 +2,7 @@ namespace Lunaris.Domain.Inventory;
 
 // Active -> Committed | Released | Expired.
 // Released/Expired -> Committed is allowed for late payments if the stock is still there.
+// Committed -> Released only when the shop cancels a paid order.
 public sealed class Reservation
 {
     private readonly List<ReservationLine> _lines = [];
@@ -112,6 +113,24 @@ public sealed class Reservation
 
     public bool Release(IReadOnlyDictionary<Guid, StockItem> stock, DateTimeOffset now) =>
         Status == ReservationStatus.Active && ReturnStock(stock, ReservationStatus.Released, now);
+
+    // The sale fell through after it was paid: the units go back on the shelf.
+    public bool Undo(IReadOnlyDictionary<Guid, StockItem> stock, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(stock);
+        if (Status != ReservationStatus.Committed)
+        {
+            return false;
+        }
+
+        foreach (var line in _lines)
+        {
+            StockFor(stock, line).PutBack(line.Quantity);
+        }
+
+        Close(ReservationStatus.Released, now);
+        return true;
+    }
 
     public bool Expire(IReadOnlyDictionary<Guid, StockItem> stock, DateTimeOffset now) =>
         IsDue(now) && ReturnStock(stock, ReservationStatus.Expired, now);

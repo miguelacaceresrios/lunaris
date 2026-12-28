@@ -18,6 +18,9 @@ public enum RefundReason
     AlreadyPaid,
     StockUnavailable,
     AmountMismatch,
+
+    // The payment was used, and then the shop couldn't fulfil the order.
+    CancelledByShop,
 }
 
 // One row per approved provider transaction, whether or not it could be used.
@@ -36,6 +39,19 @@ public sealed class Payment
     public DateTimeOffset ReceivedAt { get; private set; }
     public DateTimeOffset? RefundedAt { get; private set; }
     public Guid? RefundedBy { get; private set; }
+
+    // The order this payment was used for won't be fulfilled.
+    public bool RequestRefund(RefundReason reason)
+    {
+        if (Outcome != PaymentOutcome.Applied)
+        {
+            return false;
+        }
+
+        Outcome = PaymentOutcome.RefundPending;
+        RefundReason = reason;
+        return true;
+    }
 
     public bool MarkRefunded(Guid adminId, DateTimeOffset now)
     {

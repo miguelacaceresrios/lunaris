@@ -301,6 +301,10 @@ namespace Lunaris.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("CheckoutKey")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -312,6 +316,9 @@ namespace Lunaris.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("DeliveredAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<long>("Discount")
                         .HasColumnType("bigint")

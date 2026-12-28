@@ -49,6 +49,38 @@ public sealed class PaymentService(
         }
     }
 
+    // Cancels the order, leaves its payment waiting to be refunded and, unless the units are damaged
+    // or missing, puts them back on sale, all in one SaveChanges. Shipping the order at the same time
+    // changes its rowversion, so only one of the two happens.
+    // Returns null if the order doesn't exist and false if it isn't waiting to be shipped.
+    public Task<bool?> CancelPaidAsync(Guid orderId, string reason, bool returnToStock, CancellationToken ct = default) =>
+        inventory.WithConcurrencyRetryAsync<bool?>(async (db, token) =>
+        {
+            var order = await db.Orders.SingleOrDefaultAsync(o => o.Id == orderId, token);
+            if (order is null)
+            {
+                return null;
+            }
+
+            var now = clock.GetUtcNow();
+            if (!order.CancelPaid(reason, now))
+            {
+                return false;
+            }
+
+            var payment = await db.Payments.SingleAsync(p => p.OrderId == orderId && p.Outcome == PaymentOutcome.Applied, token);
+            payment.RequestRefund(RefundReason.CancelledByShop);
+
+            if (returnToStock)
+            {
+                var (reservation, stock) = await InventoryService.LoadReservationAsync(db, order.ReservationId, token);
+                reservation.Undo(stock, now);
+            }
+
+            await db.SaveChangesAsync(token);
+            return true;
+        }, ct);
+
     // Null means the payment was used. A cancel or a second payment racing this one changes the
     // order's rowversion, so the save fails and everything is decided again with fresh data.
     private async Task<RefundReason?> ApplyAsync(LunarisDbContext db, Order order, Money amount, CancellationToken ct)
@@ -58,7 +90,7 @@ public sealed class PaymentService(
             return RefundReason.AmountMismatch;
         }
 
-        if (order.Status is OrderStatus.Paid or OrderStatus.Shipped)
+        if (order.Status is OrderStatus.Paid or OrderStatus.Shipped or OrderStatus.Delivered)
         {
             return RefundReason.AlreadyPaid;
         }

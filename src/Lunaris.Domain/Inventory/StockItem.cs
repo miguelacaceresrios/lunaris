@@ -66,6 +66,12 @@ public sealed class StockItem
         OnHand -= quantity;
     }
 
+    internal void PutBack(int quantity)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        OnHand = checked(OnHand + quantity);
+    }
+
     private void EnsureReserved(int quantity)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);

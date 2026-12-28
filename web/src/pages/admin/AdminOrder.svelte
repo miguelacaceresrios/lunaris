@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '../../lib/Icon.svelte'
   import { refundReasonLabel, type AdminOrder } from '../../lib/adminTypes'
-  import { describeError, request } from '../../lib/api'
+  import { ApiError, describeError, request } from '../../lib/api'
   import { formatCop } from '../../lib/money'
   import { dateFormat, statusLabel } from '../../lib/orderStatus'
 
@@ -11,6 +11,9 @@
   let error = $state<string | null>(null)
   let trackingCode = $state('')
   let busy = $state(false)
+  let cancelling = $state(false)
+  let reason = $state('')
+  let returnToStock = $state(true)
 
   $effect(() => {
     request<AdminOrder>(`/api/admin/orders/${id}`)
@@ -18,17 +21,29 @@
       .catch((e) => (error = describeError(e)))
   })
 
-  async function ship(event: SubmitEvent) {
-    event.preventDefault()
+  async function send(action: 'ship' | 'deliver' | 'cancel', body?: object) {
     busy = true
     error = null
     try {
-      data = await request<AdminOrder>(`/api/admin/orders/${id}/ship`, { method: 'POST', body: { trackingCode } })
+      data = await request<AdminOrder>(`/api/admin/orders/${id}/${action}`, { method: 'POST', body })
+      cancelling = false
     } catch (e) {
       error = describeError(e)
+      // Someone else moved the order on: show where it is now.
+      if (e instanceof ApiError && e.status === 409) data = await request<AdminOrder>(`/api/admin/orders/${id}`).catch(() => data)
     } finally {
       busy = false
     }
+  }
+
+  function ship(event: SubmitEvent) {
+    event.preventDefault()
+    void send('ship', { trackingCode })
+  }
+
+  function cancel(event: SubmitEvent) {
+    event.preventDefault()
+    void send('cancel', { reason, returnToStock })
   }
 </script>
 
@@ -101,11 +116,30 @@
           </label>
           <button class="button primary block" disabled={busy}>Marcar como enviado</button>
         </form>
-      {:else if order.status === 'shipped' && data.shippedAt}
+        {#if cancelling}
+          <form class="order-actions" onsubmit={cancel}>
+            <label>Motivo (lo verá el cliente)
+              <input required minlength="5" maxlength="200" autocomplete="off" bind:value={reason} />
+            </label>
+            <label class="check"><input type="checkbox" bind:checked={returnToStock} /> Volver a poner los productos a la venta</label>
+            <p class="muted small">El dinero queda en Reembolsos para que lo devuelvas en Wompi.</p>
+            <button class="button block danger" disabled={busy}>Cancelar pedido pagado</button>
+            <button type="button" class="button ghost block" onclick={() => (cancelling = false)} disabled={busy}>Volver</button>
+          </form>
+        {:else}
+          <button type="button" class="button ghost block danger" onclick={() => (cancelling = true)} disabled={busy}>No puedo cumplir este pedido</button>
+        {/if}
+      {:else if data.shippedAt}
         <p class="tracking">
           Enviado el {dateFormat.format(new Date(data.shippedAt))}<br />
           {#if order.trackingCode}Guía <strong>{order.trackingCode}</strong>{:else}Sin número de guía{/if}
+          {#if data.deliveredAt}<br />Entregado el {dateFormat.format(new Date(data.deliveredAt))}{/if}
         </p>
+        {#if order.status === 'shipped'}
+          <button class="button primary block" onclick={() => send('deliver')} disabled={busy}>Marcar como entregado</button>
+        {/if}
+      {:else if order.cancellationReason}
+        <p class="tracking">Cancelado: {order.cancellationReason}</p>
       {/if}
     </aside>
   </div>

@@ -14,7 +14,8 @@
   let error = $state<string | null>(null)
   let busy = $state(false)
 
-  const paid = $derived(order?.status === 'paid' || order?.status === 'shipped')
+  const shipped = $derived(order?.status === 'shipped' || order?.status === 'delivered')
+  const paid = $derived(order?.status === 'paid' || shipped)
   const isNew = $derived(route.query.has('new'))
   const closed = $derived(order?.status === 'cancelled' || order?.status === 'expired')
 
@@ -119,18 +120,27 @@
         <span>{#if paid}<Icon name="check" size={16} />{:else}2{/if}</span>
         {paid ? 'Pagado' : 'Pago pendiente'}
       </li>
-      <li class:done={order.status === 'shipped'} class:current={order.status === 'paid'}>
-        <span>{#if order.status === 'shipped'}<Icon name="check" size={16} />{:else}3{/if}</span>
-        {order.status === 'shipped' ? 'En camino' : 'Por enviar'}
+      <li class:done={shipped} class:current={order.status === 'paid'}>
+        <span>{#if shipped}<Icon name="check" size={16} />{:else}3{/if}</span>
+        {shipped ? 'Enviado' : 'Por enviar'}
+      </li>
+      <li class:done={order.status === 'delivered'} class:current={order.status === 'shipped'}>
+        <span>{#if order.status === 'delivered'}<Icon name="check" size={16} />{:else}4{/if}</span>
+        {order.status === 'delivered' ? 'Entregado' : order.status === 'shipped' ? 'En camino' : 'Entrega'}
       </li>
     </ol>
   {/if}
 
   <div class="order-notices">
-    {#if closed}
+    {#if order.cancellationReason}
+      <p class="notice warn">
+        <Icon name="alert" size={18} /> Tuvimos que cancelar este pedido: {order.cancellationReason}.
+        {order.refundPending ? 'Te vamos a devolver el dinero.' : 'Ya te devolvimos el dinero.'}
+      </p>
+    {:else if closed}
       <p class="notice">Este pedido está {statusLabel[order.status].toLowerCase()}. Los productos volvieron a la tienda.</p>
     {/if}
-    {#if order.refundPending}
+    {#if order.refundPending && !order.cancellationReason}
       <p class="notice warn"><Icon name="alert" size={18} /> Recibimos un pago que no pudimos usar en este pedido. Te vamos a devolver ese dinero.</p>
     {/if}
     {#if confirming}
