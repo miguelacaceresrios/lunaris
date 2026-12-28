@@ -4,6 +4,7 @@ using Lunaris.Domain.Carts;
 using Lunaris.Domain.Catalog;
 using Lunaris.Domain.Inventory;
 using Lunaris.Domain.Ordering;
+using Lunaris.Domain.Payments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -17,6 +18,7 @@ public sealed class LunarisDbContext(DbContextOptions<LunarisDbContext> options)
     public DbSet<StockItem> StockItems => Set<StockItem>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Cart> Carts => Set<Cart>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();

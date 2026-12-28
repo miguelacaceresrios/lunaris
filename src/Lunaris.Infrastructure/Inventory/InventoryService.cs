@@ -91,6 +91,9 @@ public sealed partial class InventoryService(
                     return false;
                 }
 
+                // Same transaction, so an order never looks payable after losing its stock.
+                var order = await db.Orders.SingleOrDefaultAsync(o => o.ReservationId == id, token);
+                order?.Expire(clock.GetUtcNow());
                 await db.SaveChangesAsync(token);
                 return true;
             }, ct);
@@ -125,7 +128,7 @@ public sealed partial class InventoryService(
         return await db.StockItems.Where(s => ids.Contains(s.VariantId)).ToDictionaryAsync(s => s.VariantId, ct);
     }
 
-    private static async Task<(Reservation, Dictionary<Guid, StockItem>)> LoadReservationAsync(
+    internal static async Task<(Reservation, Dictionary<Guid, StockItem>)> LoadReservationAsync(
         LunarisDbContext db, Guid reservationId, CancellationToken ct)
     {
         var reservation = await db.Reservations.Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == reservationId, ct)
@@ -140,7 +143,7 @@ public sealed partial class InventoryService(
         return (reservation, stock);
     }
 
-    private async Task<T> WithConcurrencyRetryAsync<T>(
+    internal async Task<T> WithConcurrencyRetryAsync<T>(
         Func<LunarisDbContext, CancellationToken, Task<T>> operation, CancellationToken ct)
     {
         for (var attempt = 1; ; attempt++)

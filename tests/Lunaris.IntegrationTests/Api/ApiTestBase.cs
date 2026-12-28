@@ -17,6 +17,7 @@ namespace Lunaris.IntegrationTests.Api;
 public sealed class LunarisApiFactory(string connectionString, int loginPerMinute) : WebApplicationFactory<Program>
 {
     public const string AllowedOrigin = "https://shop.example";
+    public const string EventsSecret = "test_events_secret";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -28,6 +29,10 @@ public sealed class LunarisApiFactory(string connectionString, int loginPerMinut
         builder.UseSetting("RateLimits:LoginPerMinute", loginPerMinute.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("RateLimits:RegisterPerMinute", "1000");
         builder.UseSetting("RateLimits:CheckoutPerMinute", "1000");
+        builder.UseSetting("Wompi:StorefrontUrl", AllowedOrigin);
+        builder.UseSetting("Wompi:PublicKey", "pub_test_key");
+        builder.UseSetting("Wompi:IntegritySecret", "test_integrity_secret");
+        builder.UseSetting("Wompi:EventsSecret", EventsSecret);
     }
 }
 

@@ -5,6 +5,7 @@ using Lunaris.Api.Features.Cart;
 using Lunaris.Api.Features.Catalog;
 using Lunaris.Api.Features.Checkout;
 using Lunaris.Api.Features.Orders;
+using Lunaris.Api.Features.Payments;
 using Lunaris.Infrastructure;
 using Lunaris.Infrastructure.Inventory;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -18,6 +19,7 @@ builder.Services.AddLunarisInfrastructure(sp =>
     sp.GetRequiredService<IConfiguration>().GetConnectionString("Lunaris")
     ?? throw new InvalidOperationException("Missing connection string 'Lunaris'."));
 builder.Services.AddOptions<InventoryOptions>().BindConfiguration("Inventory");
+builder.Services.AddOptions<WompiOptions>().BindConfiguration("Wompi");
 
 builder.Services.ConfigureHttpJsonOptions(o =>
 {
@@ -72,6 +74,7 @@ api.MapCatalogEndpoints();
 api.MapCartEndpoints();
 api.MapCheckoutEndpoints();
 api.MapOrderEndpoints();
+api.MapPaymentEndpoints();
 
 await app.PrepareDatabaseAsync();
 await app.RunAsync();

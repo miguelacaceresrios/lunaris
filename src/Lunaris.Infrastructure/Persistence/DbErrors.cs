@@ -1,9 +1,9 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace Lunaris.Api.Common;
+namespace Lunaris.Infrastructure.Persistence;
 
-internal static class DbErrors
+public static class DbErrors
 {
     // 2601: duplicate key in unique index, 2627: unique constraint violation.
     public static bool IsUniqueViolation(DbUpdateException exception) =>

@@ -1,4 +1,5 @@
 using Lunaris.Infrastructure.Inventory;
+using Lunaris.Infrastructure.Payments;
 using Lunaris.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddOptions<InventoryOptions>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<InventoryService>();
+        services.AddSingleton<PaymentService>();
         services.AddHostedService<ReservationExpiryWorker>();
 
         return services;

@@ -76,14 +76,23 @@ public sealed class Order
         return order;
     }
 
-    public bool Cancel(DateTimeOffset now)
+    public bool Cancel(DateTimeOffset now) => Change(Status == OrderStatus.PendingPayment, OrderStatus.Cancelled, now);
+
+    // The reservation ran out before the payment arrived.
+    public bool Expire(DateTimeOffset now) => Change(Status == OrderStatus.PendingPayment, OrderStatus.Expired, now);
+
+    // A late payment can revive an expired order if its stock is still there.
+    public bool MarkPaid(DateTimeOffset now) =>
+        Change(Status is OrderStatus.PendingPayment or OrderStatus.Expired, OrderStatus.Paid, now);
+
+    private bool Change(bool allowed, OrderStatus status, DateTimeOffset now)
     {
-        if (Status != OrderStatus.PendingPayment)
+        if (!allowed)
         {
             return false;
         }
 
-        Status = OrderStatus.Cancelled;
+        Status = status;
         UpdatedAt = now;
         return true;
     }

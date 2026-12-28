@@ -1,0 +1,51 @@
+using Lunaris.Domain.Ordering;
+using Lunaris.Domain.Pricing;
+
+namespace Lunaris.Domain.Tests;
+
+public sealed class OrderStatusTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Pending_order_can_be_paid_cancelled_or_expired()
+    {
+        Assert.True(NewOrder().MarkPaid(Now));
+        Assert.True(NewOrder().Cancel(Now));
+        Assert.True(NewOrder().Expire(Now));
+    }
+
+    [Fact]
+    public void Paid_and_cancelled_are_final()
+    {
+        var paid = NewOrder();
+        paid.MarkPaid(Now);
+        var cancelled = NewOrder();
+        cancelled.Cancel(Now);
+
+        foreach (var order in new[] { paid, cancelled })
+        {
+            var status = order.Status;
+            Assert.False(order.MarkPaid(Now));
+            Assert.False(order.Cancel(Now));
+            Assert.False(order.Expire(Now));
+            Assert.Equal(status, order.Status);
+        }
+    }
+
+    [Fact]
+    public void Expired_order_can_only_be_paid()
+    {
+        var order = NewOrder();
+        order.Expire(Now);
+
+        Assert.False(order.Cancel(Now));
+        Assert.True(order.MarkPaid(Now));
+        Assert.Equal(OrderStatus.Paid, order.Status);
+    }
+
+    private static Order NewOrder() => Order.Place(
+        Guid.NewGuid(), "checkout-key", new byte[32],
+        PriceCalculator.Quote([new PricingItem(Guid.NewGuid(), "SKU", "Item", Money.FromPesos(10_000), 0, 1)]),
+        Guid.NewGuid(), new ShippingAddress("Ana", "3001234567", "Calle 1", "Sonsón", "Antioquia"), Now);
+}
