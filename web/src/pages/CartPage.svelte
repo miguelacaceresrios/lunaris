@@ -19,10 +19,8 @@
   )
 </script>
 
-<div class="page-head">
-  <h1>Tu carrito</h1>
-  {#if count > 0}<span class="muted">{count} {count === 1 ? 'producto' : 'productos'}</span>{/if}
-</div>
+<header class="rubric page-rubric"><span>Tu carrito</span><span>{count > 0 ? `${count} ${count === 1 ? 'producto' : 'productos'}` : ''}</span></header>
+<h1 class="headline">Lo que <em>llevas</em></h1>
 
 {#if cart.lines.length === 0}
   <section class="empty-state">
@@ -86,10 +84,8 @@
 
 {#if suggestions.length > 0}
   <section class="section">
-    <div class="section-title">
-      <p class="eyebrow">{cart.lines.length === 0 ? 'Para empezar' : 'Completa tu pedido'}</p>
-      <h2>{cart.lines.length === 0 ? 'Algunas ideas' : 'Ya que vas a pedir…'}</h2>
-    </div>
+    <header class="rubric"><span>{cart.lines.length === 0 ? 'Para empezar' : 'Completa tu pedido'}</span><span></span></header>
+    <h2 class="headline">{cart.lines.length === 0 ? 'Algunas ideas' : 'Ya que vas a pedir…'}</h2>
     <ul class="grid">
       {#each suggestions as p (p.id)}<li><ProductCard product={p} /></li>{/each}
     </ul>

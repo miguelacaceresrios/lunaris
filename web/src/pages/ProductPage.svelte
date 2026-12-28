@@ -64,19 +64,20 @@
       {:else}
         <ProductImage name={product.name} size="large" />
       {/if}
+      {#if story}<p class="photo-caption"><em>{product.name}</em> · {story.origin}, {story.material.toLowerCase()}.</p>{/if}
     </div>
 
     <div class="product-info">
-      {#if category}<p class="eyebrow">{category.name}{story ? ` · ${story.origin}` : ''}</p>{/if}
+      {#if category}<p class="eyebrow">{category.name}</p>{/if}
       <h1>{product.name}</h1>
-      {#if product.description}<p class="lead">{product.description}</p>{/if}
+      {#if product.description}<p class="dek">{product.description}</p>{/if}
 
       {#if selected}
         <div class="price-block">
           <strong>{formatCop(selected.unitPriceCents)}</strong>
           {#if selected.discountPercent > 0}
             <s>{formatCop(selected.priceCents)}</s>
-            <span class="badge sale">Ahorras {formatCop(selected.priceCents - selected.unitPriceCents)}</span>
+            <span class="price-save">ahorras {formatCop(selected.priceCents - selected.unitPriceCents)}</span>
           {/if}
         </div>
       {/if}
@@ -122,9 +123,9 @@
       {/if}
 
       <ul class="assurances">
-        <li><Icon name="lock" size={18} /> <span><strong>Precio confirmado</strong> antes de cobrarte, siempre.</span></li>
-        <li><Icon name="signalOff" size={18} /> <span><strong>Sin señal no pasa nada:</strong> tu carrito se queda guardado.</span></li>
-        <li><Icon name="truck" size={18} /> <span><strong>Llega hasta donde estés:</strong> nos cuentas cómo llegar.</span></li>
+        <li><strong>Precio confirmado</strong> antes de cobrarte, siempre.</li>
+        <li><strong>Sin señal no pasa nada:</strong> tu carrito se queda guardado.</li>
+        <li><strong>Llega hasta donde estés:</strong> nos cuentas cómo llegar.</li>
       </ul>
 
       {#if story}
@@ -152,17 +153,15 @@
 
   {#if story}
     <section class="craft-quote">
-      <p class="eyebrow">{story.origin}</p>
       <blockquote>{story.title}</blockquote>
+      <p class="eyebrow">{story.origin}</p>
     </section>
   {/if}
 
   {#if related.length > 0}
     <section class="section">
-      <div class="section-title">
-        <p class="eyebrow">Sigue mirando</p>
-        <h2>También te puede gustar</h2>
-      </div>
+      <header class="rubric"><span>Sigue mirando</span><span>{category?.name ?? ''}</span></header>
+      <h2 class="headline">También te puede <em>gustar</em></h2>
       <ul class="grid">
         {#each related as p (p.id)}<li><ProductCard product={p} /></li>{/each}
       </ul>

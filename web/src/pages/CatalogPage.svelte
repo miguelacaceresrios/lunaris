@@ -44,7 +44,8 @@
       .map((c) => {
         const inCategory = catalog.data!.products.filter((p) => p.categoryId === c.id && p.imageUrl)
         const cover = inCategory.find((p) => p.slug === categoryStories[c.slug]?.featured) ?? inCategory[0]
-        return { ...c, cover: cover?.imageUrl }
+        const count = catalog.data!.products.filter((p) => p.categoryId === c.id).length
+        return { ...c, cover: cover?.imageUrl, count, title: categoryStories[c.slug]?.title }
       })
       .filter((c) => catalog.data!.products.some((p) => p.categoryId === c.id)),
   )
@@ -105,48 +106,47 @@
   }
 </script>
 
-<section class="hero">
-  <div class="hero-text">
-    <p class="eyebrow">Objetos para la casa</p>
-    <h1>La casa, <em>con calma.</em></h1>
-    <p class="lead">Cerámica, lino y jabones hechos en talleres pequeños de Colombia. Una tienda tranquila que funciona incluso cuando la señal no llega.</p>
-    <div class="hero-actions">
-      <button class="button primary" onclick={() => pick(null)}>Explorar la tienda</button>
-      <button class="link-quiet" onclick={() => how?.scrollIntoView({ behavior: 'smooth' })}>Cómo funciona <Icon name="arrow" size={16} /></button>
-    </div>
-  </div>
+<section class="cover">
+  <p class="cover-line"><span>Lunaris</span><span>Objetos para la casa</span><span>Hecho en Colombia</span></p>
 
-  <div class="moodboard" aria-hidden="true">
-    <figure class="mb-a"><img src="/img/hero-sala.webp" alt="" fetchpriority="high" /></figure>
-    <figure class="mb-b"><img src="/img/jarra-ceramica.webp" alt="" /></figure>
-    <figure class="mb-c"><img src="/img/cojin-lino.webp" alt="" /></figure>
-    <figure class="mb-d"><img src="/img/hero-flores.webp" alt="" /></figure>
-    <p class="mb-note"><em>hecho sin prisa</em><span>Ráquira · Medellín · Bogotá</span></p>
+  <div class="cover-grid">
+    <div class="cover-text">
+      <h1>La casa, <em>con calma.</em></h1>
+      <p class="dek">Cerámica, lino y jabones hechos en talleres pequeños de Colombia. Una tienda tranquila que funciona incluso cuando la señal no llega.</p>
+      <div class="hero-actions">
+        <button class="button primary" onclick={() => pick(null)}>Explorar la tienda</button>
+        <button class="link-quiet" onclick={() => how?.scrollIntoView({ behavior: 'smooth' })}>Cómo funciona <Icon name="arrow" size={16} /></button>
+      </div>
+    </div>
+
+    <figure class="cover-photo">
+      <img src="/img/hero-sala.webp" alt="Una mata en una matera blanca sobre la mesa" fetchpriority="high" />
+      <figcaption>Un rincón de la casa, sin prisa.</figcaption>
+    </figure>
+
+    <figure class="cover-inset">
+      <img src="/img/jarra-ceramica.webp" alt="Jarra de cerámica blanca" />
+      <figcaption><em>Jarra de cerámica</em>, torneada en Ráquira.</figcaption>
+    </figure>
   </div>
 </section>
 
-<ul class="values">
-  <li><Icon name="signalOff" size={18} /> Funciona sin señal</li>
-  <li><Icon name="lock" size={18} /> Precio confirmado antes de pagar</li>
-  <li><Icon name="truck" size={18} /> Envíos a todo el país</li>
-</ul>
-
 {#if categoryTiles.length > 0}
   <section class="section">
-    <div class="section-title">
-      <p class="eyebrow">Explora</p>
-      <h2>Por categoría</h2>
-    </div>
-    <ul class="category-pills">
-      {#each categoryTiles as c (c.id)}
+    <header class="rubric"><span>En esta edición</span><span>I</span></header>
+    <ol class="toc">
+      {#each categoryTiles as c, i (c.id)}
         <li>
-          <button class="category-pill" onclick={() => pick(c.id)} aria-pressed={category === c.id}>
+          <button class="toc-row" onclick={() => pick(c.id)} aria-pressed={category === c.id}>
+            <span class="toc-num">{String(i + 1).padStart(2, '0')}</span>
+            <span class="toc-name">{c.name}</span>
+            {#if c.title}<span class="toc-title">{c.title}</span>{/if}
+            <span class="toc-count">{c.count} {c.count === 1 ? 'pieza' : 'piezas'}</span>
             {#if c.cover}<img src={c.cover} alt="" loading="lazy" />{/if}
-            <span>{c.name}</span>
           </button>
         </li>
       {/each}
-    </ul>
+    </ol>
   </section>
 {/if}
 
@@ -168,11 +168,9 @@
       {/each}
     </div>
   {:else}
+    <header class="rubric"><span>La tienda</span><span>II</span></header>
     <div class="shop-head">
-      <div class="section-title">
-        <p class="eyebrow">La tienda</p>
-        <h2>{category ? categoryName.get(category) : 'Todo lo que tenemos'}</h2>
-      </div>
+      <h2 class="headline">{category ? categoryName.get(category) : 'Todo lo que tenemos'}</h2>
       <label class="search">
         <Icon name="search" size={18} />
         <input type="search" placeholder="Buscar" bind:value={search} aria-label="Buscar productos" />
@@ -218,15 +216,15 @@
 
 {#if featuredStories.length > 0}
   <section class="section">
-    <div class="section-title center-title">
-      <p class="eyebrow">El oficio</p>
-      <h2>Cada pieza tiene <em>de dónde venir</em></h2>
-    </div>
+    <header class="rubric"><span>El oficio</span><span>III</span></header>
+    <h2 class="headline">Cada pieza tiene <em>de dónde venir</em></h2>
     <div class="stories">
       {#each featuredStories as c (c.id)}
         <article class="story">
-          <div class="story-photo"><img src={c.cover} alt="" loading="lazy" /></div>
-          <p class="eyebrow">{c.story.origin}</p>
+          <figure class="story-photo">
+            <img src={c.cover} alt="" loading="lazy" />
+            <figcaption>{c.story.origin} · {c.story.material}</figcaption>
+          </figure>
           <h3>{c.story.title}</h3>
           <p class="story-body">{c.story.story}</p>
           <button class="link-quiet" onclick={() => pick(c.id)}>Ver {c.name.toLowerCase()} <Icon name="arrow" size={16} /></button>
@@ -237,25 +235,13 @@
 {/if}
 
 <section class="section how" bind:this={how}>
-  <div class="section-title center-title">
-    <p class="eyebrow">Cómo funciona</p>
-    <h2>Pensada para donde <em>la señal va y viene</em></h2>
+  <header class="rubric"><span>Cómo funciona</span><span>IV</span></header>
+  <div class="how-spread">
+    <p class="how-quote">Pensada para donde <em>la señal va y viene.</em></p>
+    <ol class="how-steps">
+      <li><strong>Elige sin señal.</strong> La tienda queda guardada en tu celular. Arma tu carrito donde estés, con señal o sin ella.</li>
+      <li><strong>Confirmamos antes de cobrar.</strong> Al volver la señal revisamos precios y disponibilidad. Si algo cambió, te lo mostramos primero.</li>
+      <li><strong>Llega hasta tu vereda.</strong> Nos cuentas cómo llegar, con indicaciones y todo, y el pedido sale hacia allá.</li>
+    </ol>
   </div>
-  <ol class="how-steps">
-    <li>
-      <span class="how-num">01</span>
-      <h3>Elige sin señal</h3>
-      <p>La tienda queda guardada en tu celular. Arma tu carrito donde estés, con señal o sin ella.</p>
-    </li>
-    <li>
-      <span class="how-num">02</span>
-      <h3>Confirmamos antes de cobrar</h3>
-      <p>Al volver la señal revisamos precios y disponibilidad. Si algo cambió, te lo mostramos primero.</p>
-    </li>
-    <li>
-      <span class="how-num">03</span>
-      <h3>Llega hasta tu vereda</h3>
-      <p>Nos cuentas cómo llegar, con indicaciones y todo, y el pedido sale hacia allá.</p>
-    </li>
-  </ol>
 </section>
