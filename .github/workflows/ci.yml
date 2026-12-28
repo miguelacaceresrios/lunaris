@@ -36,3 +36,45 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+
+  # The real web app, API and SQL Server together; only Wompi is played by the test.
+  e2e:
+    runs-on: ubuntu-latest
+    env:
+      MSSQL_SA_PASSWORD: Ci-only-Passw0rd
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Lunaris: Server=localhost,14333;Database=Lunaris;User Id=sa;Password=Ci-only-Passw0rd;TrustServerCertificate=True
+      Auth__SigningKey: ci-only-signing-key-0123456789abcdef
+      Wompi__StorefrontUrl: http://localhost:5173
+      Wompi__PublicKey: pub_test_e2e
+      Wompi__IntegritySecret: e2e_integrity_secret
+      Wompi__EventsSecret: e2e_events_secret
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: docker compose up -d
+      - run: dotnet build src/Lunaris.Api
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - name: Wait for SQL Server
+        run: |
+          timeout 90 bash -c 'until docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "SELECT 1" >/dev/null 2>&1; do sleep 2; done'
+      - name: Start the API and the web app
+        run: |
+          dotnet run --no-build --project src/Lunaris.Api > api.log 2>&1 &
+          npm run dev --prefix web > web.log 2>&1 &
+          curl --retry 60 --retry-delay 2 --retry-all-errors -sf -o /dev/null http://localhost:5205/api/catalog
+          curl --retry 30 --retry-delay 1 --retry-all-errors -sf -o /dev/null http://localhost:5173
+      - run: npm run e2e
+        working-directory: web
+      - if: failure()
+        run: tail -n 80 api.log web.log

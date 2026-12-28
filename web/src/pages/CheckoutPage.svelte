@@ -222,7 +222,7 @@
       {:else if !connection.online}
         <p class="muted small center">Necesitas señal para confirmar.</p>
       {/if}
-      <p class="hint"><Icon name="lock" size={16} /> El pago en línea llega en la próxima versión. Por ahora apartamos tus productos y el pedido queda pendiente de pago.</p>
+      <p class="hint"><Icon name="lock" size={16} /> Al confirmar apartamos tus productos por unos minutos y pasas a pagar con Wompi. Nunca vemos los datos de tu tarjeta.</p>
     </aside>
   </div>
 {/if}
