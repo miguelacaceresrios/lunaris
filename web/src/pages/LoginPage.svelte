@@ -32,7 +32,7 @@
   <div class="auth-banner" aria-hidden="true">
     <img src="/img/jarra-ceramica.webp" alt="" />
     <img src="/img/cojin-lino.webp" alt="" />
-    <img src="/img/hero-flor.webp" alt="" />
+    <img src="/img/hero-flores.webp" alt="" />
   </div>
 
   <div class="auth-body">

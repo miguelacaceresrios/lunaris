@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '../lib/Icon.svelte'
   import ProductImage from '../lib/ProductImage.svelte'
-  import { describeError, request } from '../lib/api'
+  import { ApiError, describeError, request } from '../lib/api'
   import { formatCop } from '../lib/money'
   import { dateFormat, statusLabel } from '../lib/orderStatus'
   import { route } from '../lib/router.svelte'
@@ -52,6 +52,14 @@
     }
   })
 
+  // A 409 means the order moved on (paid, expired) since this page loaded, so show where it is now.
+  async function fail(e: unknown) {
+    error = describeError(e)
+    if (e instanceof ApiError && e.status === 409) {
+      order = await request<Order>(`/api/orders/${id}`).catch(() => order)
+    }
+  }
+
   async function pay() {
     busy = true
     error = null
@@ -59,7 +67,7 @@
       const { url } = await request<{ url: string }>(`/api/orders/${id}/payment`, { method: 'POST' })
       location.assign(url)
     } catch (e) {
-      error = describeError(e)
+      await fail(e)
       busy = false
     }
   }
@@ -67,10 +75,11 @@
   async function cancel() {
     if (!confirm('¿Seguro que quieres cancelar este pedido? Los productos vuelven a la tienda.')) return
     busy = true
+    error = null
     try {
       order = await request<Order>(`/api/orders/${id}/cancel`, { method: 'POST' })
     } catch (e) {
-      error = describeError(e)
+      await fail(e)
     } finally {
       busy = false
     }
@@ -111,16 +120,19 @@
       </li>
       <li><span>3</span> En camino</li>
     </ol>
-  {:else}
-    <p class="notice">Este pedido está {statusLabel[order.status].toLowerCase()}. Los productos volvieron a la tienda.</p>
   {/if}
 
-  {#if order.refundPending}
-    <p class="notice warn"><Icon name="alert" size={18} /> Recibimos un pago que no pudimos usar en este pedido. Te vamos a devolver ese dinero.</p>
-  {/if}
-  {#if confirming}
-    <p class="notice" role="status">Estamos confirmando tu pago. Puede tardar un minuto; no pagues otra vez.</p>
-  {/if}
+  <div class="order-notices">
+    {#if closed}
+      <p class="notice">Este pedido está {statusLabel[order.status].toLowerCase()}. Los productos volvieron a la tienda.</p>
+    {/if}
+    {#if order.refundPending}
+      <p class="notice warn"><Icon name="alert" size={18} /> Recibimos un pago que no pudimos usar en este pedido. Te vamos a devolver ese dinero.</p>
+    {/if}
+    {#if confirming}
+      <p class="notice" role="status">Estamos confirmando tu pago. Puede tardar un minuto; no pagues otra vez.</p>
+    {/if}
+  </div>
 
   <div class="two-col">
     <section class="panel">
@@ -130,7 +142,7 @@
           {@const item = findVariant(line.variantId)}
           <li>
             <ProductImage name={item?.product.name ?? line.name} url={item?.product.imageUrl} size="thumb" />
-            <span class="grow">{line.name} <span class="muted small">× {line.quantity}</span></span>
+            <span class="grow">{line.name} <span class="muted small">×&nbsp;{line.quantity}</span></span>
             <span>{formatCop(line.lineTotalCents)}</span>
           </li>
         {/each}
@@ -144,7 +156,7 @@
       </div>
     </section>
 
-    <aside class="panel">
+    <aside class="panel" class:pay-first={order.status === 'pendingPayment'}>
       <h2><Icon name="truck" size={20} /> Envío</h2>
       <p>
         <strong>{order.shippingAddress.recipientName}</strong><br />
@@ -153,8 +165,10 @@
         <span class="muted">{order.shippingAddress.phone}</span>
       </p>
       {#if order.status === 'pendingPayment'}
-        <button class="button primary block" onclick={pay} disabled={busy || confirming}>Pagar {formatCop(order.totalCents)}</button>
-        <button class="button ghost block danger" onclick={cancel} disabled={busy || confirming}>Cancelar pedido</button>
+        <div class="order-actions">
+          <button class="button primary block" onclick={pay} disabled={busy || confirming}>Pagar {formatCop(order.totalCents)}</button>
+          <button class="button ghost block danger" onclick={cancel} disabled={busy || confirming}>Cancelar pedido</button>
+        </div>
       {/if}
     </aside>
   </div>

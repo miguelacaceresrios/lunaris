@@ -90,12 +90,27 @@ export async function request<T>(path: string, options: RequestOptions = {}, ret
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
 }
 
+// The API answers in English; customers read Spanish. Unknown messages fall back to one per status,
+// so raw API text never reaches the screen.
+const messages: Record<string, string> = {
+  'Invalid email or password.': 'El correo o la contraseña no coinciden.',
+  'Email is already registered.': 'Ese correo ya tiene una cuenta. Entra con tu contraseña.',
+  'Session expired. Log in again.': 'Tu sesión terminó. Entra de nuevo.',
+  'This order can no longer be paid.': 'Este pedido ya no se puede pagar.',
+  "Payments aren't configured.": 'Por ahora no podemos recibir pagos. Intenta más tarde.',
+}
+
+const messagesByStatus: Record<number, string> = {
+  400: 'Revisa los datos e intenta de nuevo.',
+  401: 'Entra a tu cuenta para continuar.',
+  404: 'No encontramos lo que buscas.',
+  409: 'Algo cambió mientras tanto. Revisa e intenta de nuevo.',
+  422: 'Revisa los datos e intenta de nuevo.',
+  429: 'Demasiados intentos. Espera un minuto.',
+}
+
 export function describeError(error: unknown): string {
   if (error instanceof OfflineError) return 'No hay conexión. Intenta de nuevo cuando tengas señal.'
-  if (error instanceof ApiError) {
-    if (error.status === 429) return 'Demasiados intentos. Espera un minuto.'
-    const firstValidation = error.problem.errors && Object.values(error.problem.errors)[0]?.[0]
-    return firstValidation ?? error.message
-  }
-  return 'Algo salió mal. Intenta de nuevo.'
+  const known = error instanceof ApiError && (messages[error.problem.title ?? ''] ?? messagesByStatus[error.status])
+  return known || 'Algo salió mal. Intenta de nuevo.'
 }
