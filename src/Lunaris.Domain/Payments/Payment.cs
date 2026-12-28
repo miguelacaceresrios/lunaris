@@ -7,6 +7,9 @@ public enum PaymentOutcome
 
     // The money arrived but the order can't be fulfilled with it; someone has to give it back.
     RefundPending,
+
+    // Someone gave the money back in the provider's dashboard.
+    Refunded,
 }
 
 public enum RefundReason
@@ -31,6 +34,21 @@ public sealed class Payment
     public PaymentOutcome Outcome { get; private set; }
     public RefundReason? RefundReason { get; private set; }
     public DateTimeOffset ReceivedAt { get; private set; }
+    public DateTimeOffset? RefundedAt { get; private set; }
+    public Guid? RefundedBy { get; private set; }
+
+    public bool MarkRefunded(Guid adminId, DateTimeOffset now)
+    {
+        if (Outcome != PaymentOutcome.RefundPending)
+        {
+            return false;
+        }
+
+        Outcome = PaymentOutcome.Refunded;
+        RefundedAt = now;
+        RefundedBy = adminId;
+        return true;
+    }
 
     public static Payment Record(Guid orderId, string providerTransactionId, Money amount, RefundReason? refundReason, DateTimeOffset now)
     {

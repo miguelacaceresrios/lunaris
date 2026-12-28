@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Lunaris.Api.Common;
+using Lunaris.Api.Features.Admin;
 using Lunaris.Api.Features.Auth;
 using Lunaris.Api.Features.Cart;
 using Lunaris.Api.Features.Catalog;
@@ -75,8 +76,15 @@ api.MapCartEndpoints();
 api.MapCheckoutEndpoints();
 api.MapOrderEndpoints();
 api.MapPaymentEndpoints();
+api.MapAdminEndpoints();
+
+if (AdminCommand.Matches(args))
+{
+    return await AdminCommand.RunAsync(app.Services, args);
+}
 
 await app.PrepareDatabaseAsync();
 await app.RunAsync();
+return 0;
 
 public partial class Program;

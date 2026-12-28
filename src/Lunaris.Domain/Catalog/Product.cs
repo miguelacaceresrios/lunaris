@@ -27,6 +27,15 @@ public sealed class Product
     public bool IsActive { get; private set; }
     public IReadOnlyList<ProductVariant> Variants => _variants;
 
+    // The slug stays as it was created: it's in links customers already have.
+    public void Edit(Guid categoryId, string name, string description)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        CategoryId = categoryId;
+        Name = name.Trim();
+        Description = description?.Trim() ?? string.Empty;
+    }
+
     public void SetImage(string? imageUrl) => ImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
 
     public void Deactivate() => IsActive = false;

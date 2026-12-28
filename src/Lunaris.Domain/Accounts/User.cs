@@ -27,6 +27,8 @@ public sealed class User
 
     public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 
+    public void ChangeRole(UserRole role) => Role = role;
+
     public void SetPasswordHash(string hash)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(hash);

@@ -12,7 +12,7 @@ public sealed record OrderLineResponse(Guid VariantId, string Sku, string Name, 
 public sealed record OrderResponse(
     Guid Id, OrderStatus Status, long SubtotalCents, long DiscountCents, long TotalCents,
     ShippingAddress ShippingAddress, DateTimeOffset CreatedAt, IReadOnlyList<OrderLineResponse> Lines,
-    bool RefundPending);
+    bool RefundPending, string? TrackingCode);
 
 public sealed record OrderSummaryResponse(Guid Id, OrderStatus Status, long TotalCents, int ItemCount, DateTimeOffset CreatedAt);
 
@@ -30,7 +30,7 @@ internal static class OrderEndpoints
         order.Id, order.Status, order.Subtotal.Cents, order.Discount.Cents, order.Total.Cents,
         order.ShippingAddress, order.CreatedAt,
         order.Lines.Select(l => new OrderLineResponse(l.VariantId, l.Sku, l.Name, l.Quantity, l.UnitPrice.Cents, l.LineTotal.Cents)).ToList(),
-        refundPending);
+        refundPending, order.TrackingCode);
 
     private static async Task<IResult> ListAsync(LunarisDbContext db, HttpContext http, CancellationToken ct)
     {

@@ -58,7 +58,7 @@ public sealed class PaymentService(
             return RefundReason.AmountMismatch;
         }
 
-        if (order.Status == OrderStatus.Paid)
+        if (order.Status is OrderStatus.Paid or OrderStatus.Shipped)
         {
             return RefundReason.AlreadyPaid;
         }

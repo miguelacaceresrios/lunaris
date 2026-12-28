@@ -32,6 +32,8 @@ internal sealed class AuthOptions
 
 internal static class AuthSetup
 {
+    public const string AdminPolicy = "admin";
+
     public static IServiceCollection AddLunarisAuth(this IServiceCollection services)
     {
         services.AddOptions<AuthOptions>().BindConfiguration("Auth").ValidateDataAnnotations().ValidateOnStart();
@@ -59,7 +61,8 @@ internal static class AuthSetup
                 o.Events = new JwtBearerEvents { OnTokenValidated = EnsureSessionIsActiveAsync };
             });
 
-        services.AddAuthorization();
+        services.AddAuthorizationBuilder()
+            .AddPolicy(AdminPolicy, p => p.RequireAuthenticatedUser().RequireRole(nameof(UserRole.Admin)));
         return services;
     }
 

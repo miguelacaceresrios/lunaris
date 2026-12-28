@@ -6,6 +6,7 @@ public enum OrderStatus
 {
     PendingPayment,
     Paid,
+    Shipped,
     Cancelled,
     Expired,
 }
@@ -35,6 +36,8 @@ public sealed class Order
     public ShippingAddress ShippingAddress { get; private set; } = null!;
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? UpdatedAt { get; private set; }
+    public DateTimeOffset? ShippedAt { get; private set; }
+    public string? TrackingCode { get; private set; }
     public IReadOnlyList<OrderLine> Lines => _lines;
     public byte[] RowVersion { get; private set; } = [];
 
@@ -84,6 +87,19 @@ public sealed class Order
     // A late payment can revive an expired order if its stock is still there.
     public bool MarkPaid(DateTimeOffset now) =>
         Change(Status is OrderStatus.PendingPayment or OrderStatus.Expired, OrderStatus.Paid, now);
+
+    // Many rural deliveries go with a driver and have no tracking code.
+    public bool MarkShipped(string? trackingCode, DateTimeOffset now)
+    {
+        if (!Change(Status == OrderStatus.Paid, OrderStatus.Shipped, now))
+        {
+            return false;
+        }
+
+        ShippedAt = now;
+        TrackingCode = string.IsNullOrWhiteSpace(trackingCode) ? null : trackingCode.Trim();
+        return true;
+    }
 
     private bool Change(bool allowed, OrderStatus status, DateTimeOffset now)
     {

@@ -27,6 +27,12 @@ public sealed class ProductVariant
 
     public Money UnitPrice => PriceCalculator.ApplyDiscount(Price, DiscountPercent);
 
+    public void Rename(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Name = name.Trim();
+    }
+
     public void ChangePrice(Money price) => Price = price;
 
     public void SetDiscount(int percent)

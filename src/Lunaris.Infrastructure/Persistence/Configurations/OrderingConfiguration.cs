@@ -15,6 +15,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.Status).HasConversion<string>().HasMaxLength(20).IsUnicode(false);
         builder.Property(o => o.CheckoutKey).HasMaxLength(64).IsUnicode(false);
         builder.Property(o => o.RequestFingerprint).HasMaxLength(32).IsFixedLength();
+        builder.Property(o => o.TrackingCode).HasMaxLength(80);
         builder.Property(o => o.Subtotal).HasColumnName("SubtotalCents");
         builder.Property(o => o.Discount).HasColumnName("DiscountCents");
         builder.Property(o => o.Total).HasColumnName("TotalCents");

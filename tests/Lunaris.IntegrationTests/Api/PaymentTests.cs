@@ -1,24 +1,16 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
-using Lunaris.Api.Features.Checkout;
 using Lunaris.Api.Features.Orders;
 using Lunaris.Api.Features.Payments;
-using Lunaris.Domain;
 using Lunaris.Domain.Ordering;
 using Lunaris.Domain.Payments;
-using Lunaris.Infrastructure.Inventory;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Lunaris.IntegrationTests.Api;
 
-public sealed class PaymentTests(SqlServerFixture sql) : ApiTestBase(sql)
+public sealed class PaymentTests(SqlServerFixture sql) : OrderTestBase(sql)
 {
-    private const long Price = 45_000;
-    private static readonly long PriceCents = Money.FromPesos(Price).Cents;
-
     [Fact]
     public async Task Approved_payment_pays_the_order_and_takes_the_stock()
     {
@@ -140,7 +132,7 @@ public sealed class PaymentTests(SqlServerFixture sql) : ApiTestBase(sql)
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await NotifyAsync(order.Id, "tx-1", secret: "guess")).StatusCode);
         // Correctly signed, but the amount isn't part of what was signed.
-        Assert.Equal(HttpStatusCode.Unauthorized, (await NotifyAsync(order.Id, "tx-1", signed: ["transaction.id", "transaction.status"])).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await NotifyAsync(order.Id, "tx-1", signedFields: ["transaction.id", "transaction.status"])).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await NewClient().PostAsJsonAsync("/api/payments/wompi/events", new { hello = "world" })).StatusCode);
 
         Assert.Equal(OrderStatus.PendingPayment, (await GetOrderAsync(client, order.Id)).Status);
@@ -179,79 +171,5 @@ public sealed class PaymentTests(SqlServerFixture sql) : ApiTestBase(sql)
         await ExpireAsync(order.Id);
 
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsync($"/api/orders/{order.Id}/payment", null)).StatusCode);
-    }
-
-    private async Task<(HttpClient Client, OrderResponse Order, Guid VariantId)> PlaceOrderAsync(int stock)
-    {
-        var variant = (await SeedProductAsync((Price, stock)))[0];
-        var (client, _) = await NewCustomerAsync();
-        var response = await CheckoutAsync(client, variant.Id);
-        response.EnsureSuccessStatusCode();
-        return (client, (await response.Content.ReadFromJsonAsync<OrderResponse>(Json))!, variant.Id);
-    }
-
-    private static Task<HttpResponseMessage> CheckoutAsync(HttpClient client, Guid variantId)
-    {
-        var request = new CheckoutRequest(
-            [new CheckoutLineRequest(variantId, 1)], PriceCents, new("Ana Pérez", "+57 300 123 4567", "Calle 1 # 2-3", "Sonsón", "Antioquia"));
-        var message = new HttpRequestMessage(HttpMethod.Post, "/api/checkout") { Content = JsonContent.Create(request, options: Json) };
-        message.Headers.Add("Idempotency-Key", "payment-test");
-        return client.SendAsync(message);
-    }
-
-    private static async Task<OrderResponse> GetOrderAsync(HttpClient client, Guid id) =>
-        (await client.GetFromJsonAsync<OrderResponse>($"/api/orders/{id}", Json))!;
-
-    private async Task<List<Payment>> GetPaymentsAsync(Guid orderId)
-    {
-        await using var db = await NewDbAsync();
-        return await db.Payments.AsNoTracking().Where(p => p.OrderId == orderId).ToListAsync();
-    }
-
-    // Moves the deadline to the past and runs the same sweep as the background worker.
-    private async Task ExpireAsync(Guid orderId)
-    {
-        await using var db = await NewDbAsync();
-        var reservationId = await db.Orders.Where(o => o.Id == orderId).Select(o => o.ReservationId).SingleAsync();
-        var past = DateTimeOffset.UtcNow.AddMinutes(-1);
-        await db.Reservations.Where(r => r.Id == reservationId).ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpiresAt, past));
-        await Factory.Services.GetRequiredService<InventoryService>().ExpireDueAsync();
-    }
-
-    private Task<HttpResponseMessage> NotifyAsync(
-        Guid orderId, string transactionId, long? amountCents = null, string status = "APPROVED",
-        string secret = LunarisApiFactory.EventsSecret, string[]? signed = null)
-    {
-        const long timestamp = 1_767_268_800;
-        var amount = amountCents ?? PriceCents;
-        signed ??= ["transaction.id", "transaction.status", "transaction.amount_in_cents"];
-        var values = signed.Select(p => p switch
-        {
-            "transaction.id" => transactionId,
-            "transaction.status" => status,
-            _ => amount.ToString(CultureInfo.InvariantCulture),
-        });
-
-        return NewClient().PostAsJsonAsync("/api/payments/wompi/events", new
-        {
-            @event = "transaction.updated",
-            data = new
-            {
-                transaction = new
-                {
-                    id = transactionId,
-                    status,
-                    amount_in_cents = amount,
-                    currency = "COP",
-                    reference = Wompi.NewReference(orderId),
-                },
-            },
-            signature = new
-            {
-                properties = signed,
-                checksum = Wompi.Sha256(string.Concat(values) + timestamp.ToString(CultureInfo.InvariantCulture) + secret).ToUpperInvariant(),
-            },
-            timestamp,
-        });
     }
 }

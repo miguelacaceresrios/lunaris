@@ -44,6 +44,22 @@ public sealed class OrderStatusTests
         Assert.Equal(OrderStatus.Paid, order.Status);
     }
 
+    [Fact]
+    public void Only_a_paid_order_can_be_shipped_and_only_once()
+    {
+        Assert.False(NewOrder().MarkShipped("GUIA-1", Now));
+
+        var order = NewOrder();
+        order.MarkPaid(Now);
+        Assert.True(order.MarkShipped("  GUIA-1 ", Now));
+        Assert.Equal((OrderStatus.Shipped, "GUIA-1"), (order.Status, order.TrackingCode));
+
+        Assert.False(order.MarkShipped("GUIA-2", Now));
+        Assert.False(order.MarkPaid(Now));
+        Assert.False(order.Cancel(Now));
+        Assert.Equal("GUIA-1", order.TrackingCode);
+    }
+
     private static Order NewOrder() => Order.Place(
         Guid.NewGuid(), "checkout-key", new byte[32],
         PriceCalculator.Quote([new PricingItem(Guid.NewGuid(), "SKU", "Item", Money.FromPesos(10_000), 0, 1)]),
