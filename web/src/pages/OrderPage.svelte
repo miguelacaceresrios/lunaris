@@ -14,6 +14,7 @@
   let error = $state<string | null>(null)
   let busy = $state(false)
 
+  const paid = $derived(order?.status === 'paid' || order?.status === 'shipped')
   const isNew = $derived(route.query.has('new'))
   const closed = $derived(order?.status === 'cancelled' || order?.status === 'expired')
 
@@ -114,11 +115,14 @@
   {#if !closed}
     <ol class="progress" aria-label="Estado del pedido">
       <li class="done"><span><Icon name="check" size={16} /></span> Pedido registrado</li>
-      <li class:done={order.status === 'paid'} class:current={order.status === 'pendingPayment'}>
-        <span>{#if order.status === 'paid'}<Icon name="check" size={16} />{:else}2{/if}</span>
-        {order.status === 'paid' ? 'Pagado' : 'Pago pendiente'}
+      <li class:done={paid} class:current={order.status === 'pendingPayment'}>
+        <span>{#if paid}<Icon name="check" size={16} />{:else}2{/if}</span>
+        {paid ? 'Pagado' : 'Pago pendiente'}
       </li>
-      <li><span>3</span> En camino</li>
+      <li class:done={order.status === 'shipped'} class:current={order.status === 'paid'}>
+        <span>{#if order.status === 'shipped'}<Icon name="check" size={16} />{:else}3{/if}</span>
+        {order.status === 'shipped' ? 'En camino' : 'Por enviar'}
+      </li>
     </ol>
   {/if}
 
@@ -164,6 +168,9 @@
         {order.shippingAddress.city}, {order.shippingAddress.department}<br />
         <span class="muted">{order.shippingAddress.phone}</span>
       </p>
+      {#if order.trackingCode}
+        <p class="tracking">Guía <strong>{order.trackingCode}</strong></p>
+      {/if}
       {#if order.status === 'pendingPayment'}
         <div class="order-actions">
           <button class="button primary block" onclick={pay} disabled={busy || confirming}>Pagar {formatCop(order.totalCents)}</button>

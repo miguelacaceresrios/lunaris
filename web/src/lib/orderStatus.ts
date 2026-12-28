@@ -3,6 +3,7 @@ import type { OrderStatus } from './types'
 export const statusLabel: Record<OrderStatus, string> = {
   pendingPayment: 'Pendiente de pago',
   paid: 'Pagado',
+  shipped: 'Enviado',
   cancelled: 'Cancelado',
   expired: 'Expirado',
 }

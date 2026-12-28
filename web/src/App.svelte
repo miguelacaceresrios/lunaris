@@ -88,6 +88,13 @@
         <CreditsPage />
       {:else if section === 'account'}
         <AccountPage />
+      {:else if section === 'admin'}
+        <!-- Loaded on demand: customers never download the admin pages. -->
+        {#await import('./pages/admin/AdminPage.svelte') then { default: AdminPage }}
+          <AdminPage />
+        {:catch}
+          <p class="notice error" role="alert">No pudimos abrir la administración. Revisa tu conexión y recarga la página.</p>
+        {/await}
       {:else if section === 'orders' && param}
         <OrderPage id={param} />
       {:else if section === 'orders'}

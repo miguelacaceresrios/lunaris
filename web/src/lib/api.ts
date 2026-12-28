@@ -97,12 +97,20 @@ const messages: Record<string, string> = {
   'Email is already registered.': 'Ese correo ya tiene una cuenta. Entra con tu contraseña.',
   'Session expired. Log in again.': 'Tu sesión terminó. Entra de nuevo.',
   'This order can no longer be paid.': 'Este pedido ya no se puede pagar.',
+  'Only paid orders can be shipped.': 'Solo se pueden enviar pedidos pagados.',
+  'This payment has no pending refund.': 'Ese reembolso ya estaba registrado.',
+  'There is already a category with that name.': 'Ya hay una categoría con ese nombre.',
+  'There is already a product with that name.': 'Ya hay un producto con ese nombre.',
+  'The name needs at least one letter or digit.': 'El nombre necesita al menos una letra o un número.',
+  'That SKU is already in use.': 'Ese SKU ya está en uso.',
+  'Those units are reserved by orders waiting for payment.': 'Esas unidades están apartadas por pedidos que esperan el pago.',
   "Payments aren't configured.": 'Por ahora no podemos recibir pagos. Intenta más tarde.',
 }
 
 const messagesByStatus: Record<number, string> = {
   400: 'Revisa los datos e intenta de nuevo.',
   401: 'Entra a tu cuenta para continuar.',
+  403: 'Tu cuenta no tiene acceso a esta parte.',
   404: 'No encontramos lo que buscas.',
   409: 'Algo cambió mientras tanto. Revisa e intenta de nuevo.',
   422: 'Revisa los datos e intenta de nuevo.',
