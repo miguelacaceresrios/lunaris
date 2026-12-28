@@ -93,6 +93,8 @@ dotnet test                   # la integración levanta SQL Server con Testconta
 cd web && npm test
 ```
 
+El CI además hace una compra completa en un navegador con la web, la API y SQL Server reales: registro, pago, envío y guía. Solo Wompi lo representa la prueba.
+
 ## Lo que falta
 
 - Subir fotos: por ahora se escribe la dirección de la imagen.
