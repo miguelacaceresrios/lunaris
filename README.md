@@ -12,9 +12,12 @@ Tienda en línea completa: catálogo, carrito, pedidos y pagos con Wompi. API en
 - **No cobra ni crea pedidos dos veces.** El checkout exige una clave de idempotencia, así que un reintento por mala señal devuelve el mismo pedido.
 - **El precio lo pone el servidor.** El cliente confirma un total; si cambió, la API responde 409 y muestra la diferencia antes de cobrar.
 - **Ningún pago se pierde.** Solo el evento firmado de Wompi marca un pedido como pagado. Si el dinero llega tarde, repetido o por otro valor, queda registrado como reembolso pendiente con su motivo.
+- **Se administra sin tocar código.** Pedidos por enviar con su guía, reembolsos pendientes, productos, precios y existencias.
 - **Sesiones que sí se cierran.** Token de acceso de 10 minutos, refresh rotativo en cookie `HttpOnly` y detección de reúso.
 
 ![Pedido pendiente de pago](docs/pedido.webp)
+
+![Pedido en la administración](docs/admin.webp)
 
 ## Decisiones
 
@@ -25,6 +28,7 @@ Cada una está escrita con sus alternativas y sus costos:
 3. [Autenticación](docs/adr/0003-authentication.md)
 4. [Frontend y modo sin conexión](docs/adr/0004-frontend-and-offline.md)
 5. [Pagos](docs/adr/0005-payments.md)
+6. [Administración](docs/adr/0006-administration.md)
 
 ## Estructura
 
@@ -59,6 +63,16 @@ npm run dev                   # http://localhost:5173
 
 En desarrollo la API aplica las migraciones y carga un catálogo de ejemplo. La referencia de la API queda en `http://localhost:5205/scalar`.
 
+### Administración
+
+Crea una cuenta en la tienda y dale el rol desde el servidor:
+
+```bash
+dotnet run --project src/Lunaris.Api -- make-admin ana@example.com
+```
+
+Vuelve a entrar y abre **Mi cuenta → Administrar la tienda**. `remove-admin` lo quita y cierra sus sesiones.
+
 ### Pagos
 
 Sin configurar Wompi, la tienda funciona y el botón de pagar responde que no está disponible. Para probarlo con las llaves de sandbox:
@@ -81,7 +95,8 @@ cd web && npm test
 
 ## Lo que falta
 
-- Panel de administración: el catálogo se carga por código y los reembolsos se hacen a mano en Wompi.
-- Envíos: el pedido llega hasta "pagado"; el paso "En camino" todavía no tiene estado propio.
+- Subir fotos: por ahora se escribe la dirección de la imagen.
+- Reembolsos automáticos: el dinero se devuelve en el panel de Wompi y aquí se registra.
+- Cancelar un pedido ya pagado y marcarlo como entregado.
 
 Las fotos son CC0 y están acreditadas en la página de créditos de la tienda.

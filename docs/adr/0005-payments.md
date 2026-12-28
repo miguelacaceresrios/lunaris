@@ -38,6 +38,6 @@ Before this, nothing moved an order out of `PendingPayment` except cancelling it
 
 ## Consequences
 
-- Refunds are recorded and logged as warnings, but issued by hand in Wompi's dashboard. There is no admin screen for them yet.
+- Refunds are recorded and logged as warnings, but issued by hand in Wompi's dashboard and then marked as done in the admin pages (ADR 0006).
 - If the API is down for more than a day, Wompi stops retrying and the payment has to be reconciled by hand.
 - Without the `Wompi` settings the payment endpoints answer 503 and the rest of the shop works.
