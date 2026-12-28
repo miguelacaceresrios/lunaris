@@ -63,6 +63,7 @@ export type Order = {
   totalCents: number
   shippingAddress: ShippingAddress
   createdAt: string
+  refundPending: boolean
   lines: { variantId: string; sku: string; name: string; quantity: number; unitPriceCents: number; lineTotalCents: number }[]
 }
 

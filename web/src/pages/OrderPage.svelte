@@ -17,13 +17,52 @@
   const isNew = $derived(route.query.has('new'))
   const closed = $derived(order?.status === 'cancelled' || order?.status === 'expired')
 
+  // The customer usually gets back before the payment notice reaches the server.
+  let checksLeft = $state(0)
+  const confirming = $derived(checksLeft > 0 && order?.status === 'pendingPayment')
+
   $effect(() => {
     if (!session.ready) return
+    const path = `/api/orders/${id}`
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let stopped = false
+    let left = route.query.has('returning') ? 20 : 0
+
+    async function load() {
+      try {
+        const loaded = await request<Order>(path)
+        if (stopped) return
+        order = loaded
+        error = null
+        checksLeft = loaded.status === 'pendingPayment' ? left : 0
+        if (checksLeft > 0) {
+          left -= 1
+          timer = setTimeout(load, 3000)
+        }
+      } catch (e) {
+        if (!stopped) error = describeError(e)
+      }
+    }
+
     order = null
-    request<Order>(`/api/orders/${id}`)
-      .then((o) => (order = o))
-      .catch((e) => (error = describeError(e)))
+    load()
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
   })
+
+  async function pay() {
+    busy = true
+    error = null
+    try {
+      const { url } = await request<{ url: string }>(`/api/orders/${id}/payment`, { method: 'POST' })
+      location.assign(url)
+    } catch (e) {
+      error = describeError(e)
+      busy = false
+    }
+  }
 
   async function cancel() {
     if (!confirm('¿Seguro que quieres cancelar este pedido? Los productos vuelven a la tienda.')) return
@@ -39,9 +78,10 @@
 </script>
 
 {#if error}
-  <p class="notice error"><Icon name="alert" size={18} /> {error}</p>
-{:else if !order}
-  <div class="skeleton-block" aria-busy="true"></div>
+  <p class="notice error" role="alert"><Icon name="alert" size={18} /> {error}</p>
+{/if}
+{#if !order}
+  {#if !error}<div class="skeleton-block" aria-busy="true"></div>{/if}
 {:else}
   <a class="back" href="#/orders"><Icon name="back" size={18} /> Mis pedidos</a>
 
@@ -50,7 +90,7 @@
       <div class="check-circle"><Icon name="check" size={30} /></div>
       <div>
         <h1>¡Pedido registrado!</h1>
-        <p>Apartamos tus productos. Te avisaremos cuando el pago esté disponible para completarlo.</p>
+        <p>Apartamos tus productos por unos minutos. Paga ahora para asegurarlos.</p>
       </div>
     </section>
   {:else}
@@ -73,6 +113,13 @@
     </ol>
   {:else}
     <p class="notice">Este pedido está {statusLabel[order.status].toLowerCase()}. Los productos volvieron a la tienda.</p>
+  {/if}
+
+  {#if order.refundPending}
+    <p class="notice warn"><Icon name="alert" size={18} /> Recibimos un pago que no pudimos usar en este pedido. Te vamos a devolver ese dinero.</p>
+  {/if}
+  {#if confirming}
+    <p class="notice" role="status">Estamos confirmando tu pago. Puede tardar un minuto; no pagues otra vez.</p>
   {/if}
 
   <div class="two-col">
@@ -106,7 +153,8 @@
         <span class="muted">{order.shippingAddress.phone}</span>
       </p>
       {#if order.status === 'pendingPayment'}
-        <button class="button ghost block danger" onclick={cancel} disabled={busy}>Cancelar pedido</button>
+        <button class="button primary block" onclick={pay} disabled={busy || confirming}>Pagar {formatCop(order.totalCents)}</button>
+        <button class="button ghost block danger" onclick={cancel} disabled={busy || confirming}>Cancelar pedido</button>
       {/if}
     </aside>
   </div>
