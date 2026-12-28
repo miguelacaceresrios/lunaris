@@ -102,3 +102,7 @@ El CI además hace una compra completa en un navegador con la web, la API y SQL 
 - Cancelar un pedido ya pagado y marcarlo como entregado.
 
 Las fotos son CC0 y están acreditadas en la página de créditos de la tienda.
+
+## Licencia
+
+[MIT](LICENSE).
